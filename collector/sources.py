@@ -1,0 +1,609 @@
+"""데이터 소스별 수집 함수.
+
+모든 함수는 pandas.Series(index=DatetimeIndex, values=float)를 돌려주거나
+실패하면 예외를 던진다. 예외는 collect.py가 잡아서 이전 데이터를 유지한다.
+"""
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import time
+import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta
+from email.utils import parsedate_to_datetime
+from urllib.parse import quote_plus
+
+import functools
+
+import pandas as pd
+import requests
+
+START = "2015-01-01"
+UA = os.environ.get(
+    "SEC_UA", "MacroDashboard personal-research macro.dashboard.user@gmail.com"
+)
+BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+)
+SESSION = requests.Session()
+SESSION.headers.update({"User-Agent": BROWSER_UA})
+
+
+def get(url, params=None, headers=None, timeout=40, tries=3):
+    last = None
+    for i in range(tries):
+        try:
+            r = SESSION.get(url, params=params, headers=headers, timeout=timeout)
+            if r.status_code == 200:
+                return r
+            last = RuntimeError(f"HTTP {r.status_code} {url[:120]}")
+            if r.status_code in (400, 401, 403, 404):
+                break
+        except Exception as e:  # noqa: BLE001
+            last = e
+        time.sleep(2 * (i + 1))
+    raise last
+
+
+def _clean(s: pd.Series) -> pd.Series:
+    s = pd.to_numeric(s, errors="coerce").dropna()
+    s.index = pd.to_datetime(s.index)
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    return s
+
+
+# ---------------------------------------------------------------- FRED
+FRED_KEY = os.environ.get("FRED_API_KEY", "")
+
+
+def fred_csv(series_id: str, start: str = START) -> pd.Series:
+    """API 키 없이 쓰는 FRED 그래프 CSV 다운로드(웹사이트의 'Download' 버튼과 같은 경로)."""
+    r = get("https://fred.stlouisfed.org/graph/fredgraph.csv",
+            params={"id": series_id, "cosd": start})
+    df = pd.read_csv(io.StringIO(r.text))
+    s = df.set_index(df.columns[0])[df.columns[1]].replace(".", None)
+    out = _clean(s)
+    if out.empty:
+        raise RuntimeError(f"FRED CSV {series_id} 빈 데이터")
+    return out
+
+
+def fred(series_id: str, start: str = START) -> pd.Series:
+    if not FRED_KEY:
+        return fred_csv(series_id, start)
+    try:
+        return _fred_api(series_id, start)
+    except Exception:  # noqa: BLE001
+        return fred_csv(series_id, start)
+
+
+def _fred_api(series_id: str, start: str = START) -> pd.Series:
+    r = get(
+        "https://api.stlouisfed.org/fred/series/observations",
+        params={
+            "series_id": series_id,
+            "api_key": FRED_KEY,
+            "file_type": "json",
+            "observation_start": start,
+        },
+    )
+    obs = r.json()["observations"]
+    s = pd.Series({o["date"]: o["value"] for o in obs})
+    s = s.replace(".", None)
+    out = _clean(s)
+    if out.empty:
+        raise RuntimeError(f"FRED {series_id} 빈 데이터")
+    return out
+
+
+# ---------------------------------------------------------------- ECOS (한국은행)
+ECOS_KEY = os.environ.get("ECOS_API_KEY", "")
+
+
+def _ecos_items(stat: str):
+    url = f"https://ecos.bok.or.kr/api/StatisticItemList/{ECOS_KEY}/json/kr/1/2000/{stat}"
+    js = get(url).json()
+    return js.get("StatisticItemList", {}).get("row", [])
+
+
+def ecos(stat: str, cycle: str, item: str | None = None, item_name: str | None = None,
+         start: str = START) -> pd.Series:
+    """item 코드가 없으면 item_name(공백 무시, 부분일치)으로 찾는다."""
+    if not ECOS_KEY:
+        raise RuntimeError("ECOS_API_KEY 없음")
+    if item is None:
+        want = item_name.replace(" ", "")
+        cands = [r for r in _ecos_items(stat)
+                 if want in r.get("ITEM_NAME", "").replace(" ", "")
+                 and r.get("CYCLE") == cycle]
+        if not cands:
+            raise RuntimeError(f"ECOS {stat} 항목 '{item_name}' 없음")
+        item = cands[0]["ITEM_CODE"]
+    d0 = pd.Timestamp(start)
+    today = pd.Timestamp.today()
+    if cycle == "D":
+        s0, s1 = d0.strftime("%Y%m%d"), today.strftime("%Y%m%d")
+    elif cycle == "M":
+        s0, s1 = d0.strftime("%Y%m"), today.strftime("%Y%m")
+    elif cycle == "Q":
+        s0, s1 = f"{d0.year}Q1", f"{today.year}Q4"
+    else:
+        s0, s1 = str(d0.year), str(today.year)
+    url = (f"https://ecos.bok.or.kr/api/StatisticSearch/{ECOS_KEY}/json/kr/1/100000/"
+           f"{stat}/{cycle}/{s0}/{s1}/{item}")
+    js = get(url).json()
+    if "StatisticSearch" not in js:
+        raise RuntimeError(f"ECOS {stat}/{item}: {str(js)[:200]}")
+    rows = js["StatisticSearch"]["row"]
+
+    def to_date(t):
+        if cycle == "D":
+            return pd.to_datetime(t, format="%Y%m%d")
+        if cycle == "M":
+            return pd.to_datetime(t, format="%Y%m") + pd.offsets.MonthEnd(0)
+        if cycle == "Q":
+            y, q = t.split("Q")
+            return pd.Timestamp(int(y), int(q) * 3, 1) + pd.offsets.MonthEnd(0)
+        return pd.Timestamp(int(t), 12, 31)
+
+    s = pd.Series({to_date(r["TIME"]): r["DATA_VALUE"] for r in rows})
+    return _clean(s)
+
+
+# ---------------------------------------------------------------- Yahoo Finance
+_YF_CACHE: dict[str, pd.Series] = {}
+
+
+def yf_batch(tickers: list[str], start: str = "2019-01-01"):
+    import yfinance as yf
+
+    data = yf.download(tickers, start=start, auto_adjust=True, progress=False,
+                       group_by="ticker", threads=True)
+    for t in tickers:
+        try:
+            if isinstance(data.columns, pd.MultiIndex):
+                col = data[t]["Close"]
+            else:
+                col = data["Close"]
+            s = _clean(col)
+            if not s.empty:
+                _YF_CACHE[t] = s
+        except Exception:  # noqa: BLE001
+            pass
+    # 개별 재시도
+    for t in tickers:
+        if t in _YF_CACHE:
+            continue
+        try:
+            h = yf.Ticker(t).history(start=start, auto_adjust=True)
+            s = _clean(h["Close"])
+            s.index = s.index.tz_localize(None) if s.index.tz is not None else s.index
+            if not s.empty:
+                _YF_CACHE[t] = s
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def yahoo(ticker: str) -> pd.Series:
+    if ticker not in _YF_CACHE:
+        yf_batch([ticker])
+    if ticker not in _YF_CACHE:
+        raise RuntimeError(f"Yahoo {ticker} 실패")
+    s = _YF_CACHE[ticker]
+    if getattr(s.index, "tz", None) is not None:
+        s.index = s.index.tz_localize(None)
+    return s
+
+
+# ---------------------------------------------------------------- 뉴욕연은 (SOFR 거래량 등)
+@functools.lru_cache(maxsize=None)
+def _nyfed_rows(kind: str, start: str):
+    end = date.today().isoformat()
+    url = f"https://markets.newyorkfed.org/api/rates/{kind}/search.json"
+    return get(url, params={"startDate": start, "endDate": end}).json().get("refRates", [])
+
+
+def nyfed_rate(kind: str, field: str, start: str = "2019-01-01") -> pd.Series:
+    """kind: 'secured/sofr' 또는 'unsecured/effr'. field: percentRate, volumeInBillions,
+    percentPercentile99 등"""
+    rows = _nyfed_rows(kind, start)
+    s = pd.Series({r["effectiveDate"]: r.get(field) for r in rows})
+    out = _clean(s)
+    if out.empty:
+        raise RuntimeError(f"NYFed {kind} {field} 빈 데이터")
+    return out
+
+
+# ---------------------------------------------------------------- 미 재무부 Fiscal Data
+def treasury_tga_daily() -> pd.Series:
+    url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
+           "v1/accounting/dts/operating_cash_balance")
+    params = {
+        "fields": "record_date,account_type,open_today_bal,close_today_bal",
+        "filter": "record_date:gte:2021-01-01",
+        "sort": "-record_date",
+        "page[size]": 10000,
+    }
+    rows = get(url, params=params).json()["data"]
+    out = {}
+    for r in rows:
+        at = r.get("account_type", "")
+        if "Treasury General Account" in at and "Closing" in at:
+            v = r.get("open_today_bal") or r.get("close_today_bal")
+            out[r["record_date"]] = v
+        elif at.startswith("Treasury General Account (TGA) Opening"):
+            pass
+    s = _clean(pd.Series(out)) / 1000.0  # 백만달러 -> 십억달러
+    if s.empty:
+        raise RuntimeError("TGA 일간 데이터 없음")
+    return s
+
+
+def treasury_auctions(days: int = 730) -> list[dict]:
+    url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
+           "v1/accounting/od/auctions_query")
+    since = (date.today() - timedelta(days=days)).isoformat()
+    params = {
+        "filter": f"auction_date:gte:{since},security_type:in:(Note,Bond)",
+        "sort": "-auction_date",
+        "page[size]": 1000,
+    }
+    rows = get(url, params=params).json()["data"]
+    out = []
+    for r in rows:
+        def f(k):
+            try:
+                return float(r.get(k))
+            except (TypeError, ValueError):
+                return None
+
+        total = f("total_accepted")
+        tic = f("comp_accepted") or total
+        pd_acc, ind, dirc = f("primary_dealer_accepted"), f("indirect_bidder_accepted"), f("direct_bidder_accepted")
+        if not r.get("high_yield"):
+            continue
+        out.append({
+            "date": r.get("auction_date"),
+            "type": r.get("security_type"),
+            "term": r.get("security_term"),
+            "reopen": r.get("reopening"),
+            "high_yield": f("high_yield"),
+            "btc": f("bid_to_cover_ratio"),
+            "offering": f("offering_amt"),
+            "dealer_pct": round(pd_acc / tic * 100, 1) if pd_acc and tic else None,
+            "indirect_pct": round(ind / tic * 100, 1) if ind and tic else None,
+            "direct_pct": round(dirc / tic * 100, 1) if dirc and tic else None,
+            "cusip": r.get("cusip"),
+        })
+    if not out:
+        raise RuntimeError("국채 입찰 데이터 없음")
+    return out
+
+
+# ---------------------------------------------------------------- 일본 재무성 JGB
+def _mof_csv(url: str) -> pd.DataFrame:
+    txt = get(url).content.decode("shift_jis", errors="replace")
+    lines = txt.splitlines()
+    hi = next(i for i, l in enumerate(lines) if l.lower().startswith("date"))
+    df = pd.read_csv(io.StringIO("\n".join(lines[hi:])))
+    df = df.rename(columns={df.columns[0]: "Date"})
+    return df
+
+
+def _mof_date(x: str):
+    x = str(x).strip()
+    m = re.match(r"([HRS])(\d+)\.(\d+)\.(\d+)", x)  # 和暦
+    if m:
+        era = {"S": 1925, "H": 1988, "R": 2018}[m.group(1)]
+        return pd.Timestamp(era + int(m.group(2)), int(m.group(3)), int(m.group(4)))
+    return pd.to_datetime(x, errors="coerce")
+
+
+def jgb(tenor: str = "10Y") -> pd.Series:
+    base = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate"
+    frames = []
+    for u in (f"{base}/historical/jgbcme_all.csv", f"{base}/jgbcme.csv"):
+        try:
+            frames.append(_mof_csv(u))
+        except Exception:  # noqa: BLE001
+            pass
+    if not frames:
+        raise RuntimeError("MOF JGB csv 실패")
+    df = pd.concat(frames)
+    df["Date"] = df["Date"].map(_mof_date)
+    df = df.dropna(subset=["Date"]).set_index("Date")
+    col = next(c for c in df.columns if c.strip().upper() == tenor.upper())
+    s = _clean(df[col].replace("-", None))
+    return s[s.index >= "2015-01-01"]
+
+
+# ---------------------------------------------------------------- 일본은행 API
+def boj(db: str, code: str, start: str = "201501") -> pd.Series:
+    url = "https://www.stat-search.boj.or.jp/api/v1/getDataCode"
+    js = get(url, params={"format": "json", "lang": "en", "db": db,
+                          "code": code, "startDate": start}).json()
+    dates, vals = [], []
+
+    def walk(o):
+        if isinstance(o, dict):
+            d = o.get("SURVEY_DATES")
+            v = o.get("VALUES")
+            if isinstance(d, list) and isinstance(v, list) and len(d) == len(v):
+                dates.extend(d)
+                vals.extend(v)
+            for x in o.values():
+                walk(x)
+        elif isinstance(o, list):
+            for x in o:
+                walk(x)
+
+    walk(js)
+    if not dates:
+        raise RuntimeError(f"BOJ {db}/{code}: {str(js)[:200]}")
+
+    def pdate(x):
+        x = str(x)
+        if len(x) == 8:
+            return pd.to_datetime(x, format="%Y%m%d")
+        if len(x) == 6:
+            return pd.to_datetime(x, format="%Y%m") + pd.offsets.MonthEnd(0)
+        return pd.to_datetime(x, errors="coerce")
+
+    s = pd.Series(vals, index=[pdate(d) for d in dates])
+    return _clean(s)
+
+
+# ---------------------------------------------------------------- Stooq (유럽 국채 일간)
+def stooq(symbol: str) -> pd.Series:
+    r = get("https://stooq.com/q/d/l/", params={"s": symbol, "i": "d"})
+    if "Date" not in r.text[:50]:
+        raise RuntimeError(f"stooq {symbol}: {r.text[:80]}")
+    df = pd.read_csv(io.StringIO(r.text))
+    s = _clean(df.set_index("Date")["Close"])
+    return s[s.index >= "2015-01-01"]
+
+
+# ---------------------------------------------------------------- 분데스방크 (독일 10년)
+def bundesbank(flow: str, key: str) -> pd.Series:
+    url = f"https://api.statistiken.bundesbank.de/rest/data/{flow}/{key}"
+    r = get(url, params={"format": "csv", "lang": "en", "startPeriod": "2015-01-01"},
+            headers={"Accept": "text/csv"})
+    lines = r.text.splitlines()
+    rows = {}
+    for l in lines:
+        parts = l.replace('"', "").split(",")
+        if len(parts) >= 2 and re.match(r"\d{4}-\d{2}-\d{2}$", parts[0]):
+            rows[parts[0]] = parts[1]
+    s = _clean(pd.Series(rows))
+    if s.empty:
+        raise RuntimeError(f"Bundesbank {key} 빈 데이터")
+    return s
+
+
+# ---------------------------------------------------------------- FINRA 마진 통계
+@functools.lru_cache(maxsize=None)
+def finra_margin() -> pd.DataFrame:
+    url = "https://www.finra.org/sites/default/files/2021-03/margin-statistics.xlsx"
+    content = get(url).content
+    raw = pd.read_excel(io.BytesIO(content), header=None)
+    hi = next(i for i in range(15) if raw.iloc[i].astype(str).str.contains("Debit", case=False).any())
+    df = pd.read_excel(io.BytesIO(content), header=hi)
+    cols = {c: str(c) for c in df.columns}
+    datec = df.columns[0]
+    debit = next(c for c in df.columns if "debit" in cols[c].lower())
+    cash = next(c for c in df.columns if "cash" in cols[c].lower())
+    marg = next(c for c in df.columns if "credit" in cols[c].lower() and "margin" in cols[c].lower())
+    d = pd.to_datetime(df[datec].astype(str).str.strip(), errors="coerce", format="mixed")
+    out = pd.DataFrame({"debit": pd.to_numeric(df[debit], errors="coerce"),
+                        "cash": pd.to_numeric(df[cash], errors="coerce"),
+                        "margin_credit": pd.to_numeric(df[marg], errors="coerce")})
+    out.index = d + pd.offsets.MonthEnd(0)
+    out = out[out.index.notna()].dropna(how="all").sort_index()
+    out = out[out.index >= "2010-01-01"] / 1000.0  # 백만달러 -> 십억달러
+    if out.empty:
+        raise RuntimeError("FINRA 파싱 실패")
+    return out
+
+
+# ---------------------------------------------------------------- CFTC COT (엔 포지션)
+def cftc_net(code: str = "097741") -> pd.Series:
+    url = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
+    params = {"$where": f"cftc_contract_market_code='{code}' AND report_date_as_yyyy_mm_dd >= '2019-01-01'",
+              "$order": "report_date_as_yyyy_mm_dd", "$limit": 5000}
+    rows = get(url, params=params).json()
+    s = pd.Series({r["report_date_as_yyyy_mm_dd"][:10]:
+                   float(r["noncomm_positions_long_all"]) - float(r["noncomm_positions_short_all"])
+                   for r in rows})
+    s = _clean(s) / 1000.0  # 천 계약
+    if s.empty:
+        raise RuntimeError("CFTC 빈 데이터")
+    return s
+
+
+# ---------------------------------------------------------------- SEC (CAPEX/부채)
+_SEC_TICKERS = None
+
+
+def _sec_cik(ticker: str) -> int:
+    global _SEC_TICKERS
+    if _SEC_TICKERS is None:
+        js = get("https://www.sec.gov/files/company_tickers.json",
+                 headers={"User-Agent": UA}).json()
+        _SEC_TICKERS = {v["ticker"].upper(): int(v["cik_str"]) for v in js.values()}
+    return _SEC_TICKERS[ticker.upper()]
+
+
+CAPEX_TAGS = [
+    ("us-gaap", "PaymentsToAcquirePropertyPlantAndEquipment"),
+    ("us-gaap", "PaymentsToAcquireProductiveAssets"),
+    ("us-gaap", "PaymentsForProceedsFromProductiveAssets"),
+    ("us-gaap", "PaymentsToAcquireOtherPropertyPlantAndEquipment"),
+    ("ifrs-full", "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"),
+    ("ifrs-full", "PurchaseOfPropertyPlantAndEquipment"),
+]
+DEBT_TAGS = [
+    ("us-gaap", "LongTermDebt"),
+    ("us-gaap", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities"),
+    ("us-gaap", "DebtLongtermAndShorttermCombinedAmount"),
+    ("us-gaap", "LongTermDebtNoncurrent"),
+    ("us-gaap", "LongTermDebtAndCapitalLeaseObligations"),
+    ("us-gaap", "DebtInstrumentCarryingAmount"),
+    ("ifrs-full", "Borrowings"),
+    ("ifrs-full", "NoncurrentPortionOfNoncurrentBorrowings"),
+]
+
+
+def _facts(cik: int):
+    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+    return get(url, headers={"User-Agent": UA}).json()["facts"]
+
+
+def _usd(fact):
+    units = fact.get("units", {})
+    return units.get("USD") or next(iter(units.values()), [])
+
+
+def _quarterly_flow(entries) -> pd.Series:
+    """YTD로 공시된 현금흐름 값을 분기값으로 변환."""
+    rows = []
+    for e in entries:
+        if "start" not in e:
+            continue
+        s, en = pd.Timestamp(e["start"]), pd.Timestamp(e["end"])
+        rows.append((s, en, (en - s).days, float(e["val"]), e.get("filed", "")))
+    if not rows:
+        return pd.Series(dtype=float)
+    df = pd.DataFrame(rows, columns=["start", "end", "dur", "val", "filed"])
+    df = df.sort_values("filed").drop_duplicates(["start", "end"], keep="last")
+    q = {}
+    for _, r in df[(df.dur >= 80) & (df.dur <= 100)].iterrows():
+        q[r.end] = r.val
+    for start, g in df.groupby("start"):
+        g = g.sort_values("end")
+        prev = None
+        for _, r in g.iterrows():
+            if prev is not None and r.end not in q:
+                d = (r.end - prev.end).days
+                if 80 <= d <= 100:
+                    q[r.end] = r.val - prev.val
+            prev = r
+    s = pd.Series(q).sort_index()
+    return s[s.index >= "2019-01-01"] / 1e9
+
+
+def _instant(entries) -> pd.Series:
+    rows = {}
+    for e in sorted(entries, key=lambda x: x.get("filed", "")):
+        if "start" in e:
+            continue
+        rows[pd.Timestamp(e["end"])] = float(e["val"])
+    s = pd.Series(rows).sort_index()
+    return s[s.index >= "2019-01-01"] / 1e9
+
+
+def sec_fundamentals(ticker: str) -> dict:
+    facts = _facts(_sec_cik(ticker))
+    out = {}
+    best = None
+    for ns, tag in CAPEX_TAGS:
+        f = facts.get(ns, {}).get(tag)
+        if not f:
+            continue
+        s = _quarterly_flow(_usd(f))
+        if s.empty:
+            continue
+        if best is None or s.index.max() > best.index.max():
+            best = s
+    if best is not None:
+        out["capex_q"] = best
+    best = None
+    for ns, tag in DEBT_TAGS:
+        f = facts.get(ns, {}).get(tag)
+        if not f:
+            continue
+        s = _instant(_usd(f))
+        if s.empty:
+            continue
+        if best is None or s.index.max() > best.index.max():
+            best = s
+    if best is not None:
+        out["debt"] = best
+    if not out:
+        raise RuntimeError(f"SEC {ticker} 태그 없음")
+    return out
+
+
+# ---------------------------------------------------------------- 뉴스 (Google News RSS)
+def google_news(query: str, lang: str = "en", days: int = 30, n: int = 8) -> list[dict]:
+    q = f"{query} when:{days}d"
+    if lang == "ko":
+        url = f"https://news.google.com/rss/search?q={quote_plus(q)}&hl=ko&gl=KR&ceid=KR:ko"
+    else:
+        url = f"https://news.google.com/rss/search?q={quote_plus(q)}&hl=en-US&gl=US&ceid=US:en"
+    return rss(url, n)
+
+
+def rss(url: str, n: int = 10) -> list[dict]:
+    r = get(url)
+    root = ET.fromstring(r.content)
+    items = []
+    for it in root.iter():
+        tag = it.tag.split("}")[-1]
+        if tag not in ("item", "entry"):
+            continue
+        def t(name):
+            for c in it:
+                if c.tag.split("}")[-1] == name:
+                    return (c.text or "").strip() or c.attrib.get("href", "")
+            return ""
+        title = t("title")
+        link = t("link")
+        pub = t("pubDate") or t("updated") or t("published") or t("date")
+        try:
+            d = parsedate_to_datetime(pub).date().isoformat()
+        except Exception:  # noqa: BLE001
+            d = pub[:10]
+        src = t("source")
+        desc = re.sub(r"<[^>]+>", " ", t("description") or t("summary"))
+        desc = re.sub(r"\s+", " ", desc).strip()[:400]
+        items.append({"title": title, "link": link, "date": d, "source": src, "desc": desc})
+        if len(items) >= n:
+            break
+    return items
+
+
+# ---------------------------------------------------------------- 헤드라인 숫자 추출 (ISM, Manheim)
+def headline_values(query: str, pattern: str, days: int = 400) -> dict:
+    """뉴스 제목/요약에서 '월 + 수치'를 뽑아 {YYYY-MM: 값}. 누적 저장용."""
+    items = google_news(query, days=days, n=60)
+    months = {m: i for i, m in enumerate(
+        ["january", "february", "march", "april", "may", "june", "july", "august",
+         "september", "october", "november", "december"], 1)}
+    out = {}
+    for it in items:
+        text = f"{it['title']} {it['desc']}"
+        m = re.search(pattern, text, flags=re.I)
+        if not m:
+            continue
+        val = float(m.group("v"))
+        mm = re.search(r"(January|February|March|April|May|June|July|August|September|"
+                       r"October|November|December)\b(?:\s+(20\d\d))?", text)
+        if mm:
+            mon = months[mm.group(1).lower()]
+            if mm.group(2):
+                yr = int(mm.group(2))
+            else:
+                pub = pd.Timestamp(it["date"]) if it["date"] else pd.Timestamp.today()
+                yr = pub.year if mon <= pub.month else pub.year - 1
+            key = f"{yr}-{mon:02d}"
+        else:
+            try:
+                pub = pd.Timestamp(it["date"]) - pd.offsets.MonthBegin(1)
+                key = pub.strftime("%Y-%m")
+            except Exception:  # noqa: BLE001
+                continue
+        out.setdefault(key, val)
+    return out

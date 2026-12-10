@@ -1,0 +1,442 @@
+"""지표 목록. 여기에 한 줄 추가하면 대시보드에 자동으로 나타난다.
+
+필드
+- id: 고유 키
+- name: 표시 이름
+- cat / sub: 탭 / 탭 안의 묶음
+- unit: 단위 표기
+- freq: D(일) W(주) M(월) Q(분기)
+- src: 출처 표기
+- fetch: 데이터를 가져오는 함수 (pandas.Series 반환)
+- deps + calc: 다른 지표로 계산하는 경우
+- tf: 'yoy'면 전년동기비(%)로 변환, 'bp'면 x100
+- risk: +1 = 오르면 위험·긴축 신호, -1 = 내리면 위험 신호, 0 = 중립
+- desc: 지표 설명 (대시보드 툴팁)
+- proxy: 유료 지표 대신 쓰는 대용 지표면 원래 지표 이름
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+import sources as S
+
+CATEGORIES = [
+    ("policy", "중앙은행·정책금리"),
+    ("liquidity", "유동성·단기자금"),
+    ("rates", "금리·수익률곡선"),
+    ("credit", "신용시장"),
+    ("ai", "AI 신용리스크"),
+    ("risk", "레버리지·위험선호"),
+    ("macro", "실물·물가"),
+    ("fx", "환율·원자재"),
+]
+
+
+def I(id, name, cat, sub, unit, freq, src, fetch=None, deps=None, calc=None, tf=None,
+      risk=0, desc="", proxy=None, dec=2):
+    return dict(id=id, name=name, cat=cat, sub=sub, unit=unit, freq=freq, src=src,
+                fetch=fetch, deps=deps or [], calc=calc, tf=tf, risk=risk, desc=desc,
+                proxy=proxy, dec=dec)
+
+
+def fred(sid, **kw):
+    return lambda: S.fred(sid, **kw)
+
+
+def yh(t):
+    return lambda: S.yahoo(t)
+
+
+def first_ok(*fns):
+    def run():
+        errs = []
+        for f in fns:
+            try:
+                s = f()
+                if s is not None and len(s):
+                    return s
+            except Exception as e:  # noqa: BLE001
+                errs.append(str(e)[:80])
+        raise RuntimeError(" / ".join(errs))
+    return run
+
+
+def boj_rate():
+    """일본은행 무담보콜 익일물(정책금리 운용 목표) → 실패 시 수동 파일."""
+    try:
+        return S.boj("FM01", "STRDCLUCON")
+    except Exception:  # noqa: BLE001
+        df = pd.read_csv("manual/boj_policy_rate.csv", parse_dates=["date"])
+        s = df.set_index("date")["rate"]
+        idx = pd.date_range(s.index.min(), pd.Timestamp.today(), freq="D")
+        return s.reindex(idx).ffill()
+
+
+def realized_vol(s: pd.Series, win=21) -> pd.Series:
+    import numpy as np
+    r = np.log(s).diff()
+    return (r.rolling(win).std() * (252 ** 0.5) * 100).dropna()
+
+
+def drawdown(s: pd.Series, win=252) -> pd.Series:
+    return (s / s.rolling(win, min_periods=20).max() - 1) * 100
+
+
+def spread(a, b, mult=1.0):
+    return lambda d: (d[a] - d[b]) * mult
+
+
+def align_diff(a, b, mult=1.0):
+    def f(d):
+        x = pd.concat([d[a], d[b]], axis=1).ffill().dropna()
+        return (x.iloc[:, 0] - x.iloc[:, 1]) * mult
+    return f
+
+
+def weekly_net_liq(d):
+    x = pd.concat([d["walcl"], d["tga"], d["rrp"]], axis=1).ffill().dropna()
+    x = x[x.index.dayofweek == 2]  # 수요일 기준
+    return x.iloc[:, 0] - x.iloc[:, 1] - x.iloc[:, 2]
+
+
+def yoy_ratio(a, b):
+    """(1+a)/(1+b)-1 : 두 지수 비율의 전년비"""
+    def f(d):
+        x = pd.concat([d[a], d[b]], axis=1).dropna()
+        return ((1 + x.iloc[:, 0] / 100) / (1 + x.iloc[:, 1] / 100) - 1) * 100
+    return f
+
+
+def crack_321(d):
+    x = pd.concat([d["rbob"], d["ho"], d["wti"]], axis=1).dropna()
+    return (2 * x.iloc[:, 0] * 42 + x.iloc[:, 1] * 42 - 3 * x.iloc[:, 2]) / 3
+
+
+def diesel_crack(d):
+    x = pd.concat([d["ho"], d["brent"]], axis=1).dropna()
+    return x.iloc[:, 0] * 42 - x.iloc[:, 1]
+
+
+def ratio(a, b, base=100):
+    def f(d):
+        x = pd.concat([d[a], d[b]], axis=1).dropna()
+        r = x.iloc[:, 0] / x.iloc[:, 1]
+        return r / r.iloc[0] * base
+    return f
+
+
+def avg_of(*ids):
+    def f(d):
+        return pd.concat([d[i] for i in ids if i in d], axis=1).mean(axis=1, skipna=True).dropna()
+    return f
+
+
+INDICATORS = [
+    # ================================================================ 중앙은행·정책금리
+    I("fed_rate", "미국 기준금리(상단)", "policy", "정책금리", "%", "D", "FRED", fred("DFEDTARU"),
+      desc="FOMC 연방기금금리 목표 범위 상단"),
+    I("ecb_rate", "ECB 예금금리", "policy", "정책금리", "%", "D", "FRED", fred("ECBDFR"),
+      desc="ECB의 실질적 정책금리(예금 퍼실리티 금리)"),
+    I("boj_rate", "일본 정책금리(무담보콜 O/N)", "policy", "정책금리", "%", "D", "일본은행", boj_rate,
+      desc="일본은행이 유도하는 무담보콜 익일물 금리"),
+    I("bok_rate", "한국 기준금리", "policy", "정책금리", "%", "D", "한국은행 ECOS",
+      first_ok(lambda: S.ecos("722Y001", "D", "0101000"), lambda: S.ecos("722Y001", "M", "0101000")),
+      desc="한국은행 기준금리"),
+    I("us_jp_policy", "미·일 정책금리차", "policy", "금리차", "%p", "D", "계산",
+      deps=["fed_rate", "boj_rate"], calc=align_diff("fed_rate", "boj_rate"),
+      desc="미국 기준금리 − 일본 정책금리. 좁혀지면 엔캐리 청산 압력"),
+    I("us_kr_policy", "한·미 기준금리차", "policy", "금리차", "%p", "D", "계산",
+      deps=["bok_rate", "fed_rate"], calc=align_diff("bok_rate", "fed_rate"),
+      desc="한국 − 미국. 마이너스가 클수록 원화 약세·자본유출 압력"),
+
+    # ================================================================ 유동성·단기자금
+    I("reserves", "은행 지급준비금", "liquidity", "연준 유동성", "$bn", "W", "FRED", fred("WRESBAL"),
+      risk=-1, desc="은행이 연준에 예치한 지준. 줄면 단기자금시장 긴장"),
+    I("tga", "TGA(재무부 일반계정)", "liquidity", "연준 유동성", "$bn", "W", "FRED",
+      lambda: S.fred("WTREGEN") / 1000, risk=+1,
+      desc="재무부 현금. 늘면 시중 유동성을 흡수"),
+    I("tga_daily", "TGA 일간", "liquidity", "연준 유동성", "$bn", "D", "미 재무부", S.treasury_tga_daily,
+      risk=+1, desc="재무부 일일 현금잔고(DTS)"),
+    I("rrp", "역레포(ON RRP) 잔고", "liquidity", "연준 유동성", "$bn", "D", "FRED", fred("RRPONTSYD"),
+      desc="MMF 등이 연준에 맡긴 초과 현금. 바닥이면 완충재 소진"),
+    I("walcl", "연준 총자산", "liquidity", "연준 유동성", "$bn", "W", "FRED",
+      lambda: S.fred("WALCL") / 1000, desc="연준 대차대조표 규모(QT 진행 상황)"),
+    I("net_liq", "순유동성(총자산−TGA−RRP)", "liquidity", "연준 유동성", "$bn", "W", "계산",
+      deps=["walcl", "tga", "rrp"], calc=weekly_net_liq, risk=-1,
+      desc="시장에 실제로 풀린 달러 유동성 추정치. 위험자산과 동행"),
+    I("sofr", "SOFR", "liquidity", "단기자금 금리", "%", "D", "FRED", fred("SOFR"),
+      desc="미 국채 담보 익일물 레포 금리"),
+    I("effr", "EFFR(실효연방기금금리)", "liquidity", "단기자금 금리", "%", "D", "FRED", fred("EFFR"),
+      desc="무담보 은행간 익일물 금리"),
+    I("iorb", "IORB(지준부리)", "liquidity", "단기자금 금리", "%", "D", "FRED", fred("IORB"),
+      desc="연준이 지준에 주는 이자. 단기금리의 기준선"),
+    I("sofr_effr", "SOFR − EFFR", "liquidity", "단기자금 스프레드", "bp", "D", "계산",
+      deps=["sofr", "effr"], calc=align_diff("sofr", "effr", 100), risk=+1, dec=0,
+      desc="플러스로 커지면 담보자금(레포) 수요 과열 = 유동성 부족 신호"),
+    I("sofr_iorb", "SOFR − IORB", "liquidity", "단기자금 스프레드", "bp", "D", "계산",
+      deps=["sofr", "iorb"], calc=align_diff("sofr", "iorb", 100), risk=+1, dec=0,
+      desc="SOFR가 IORB를 넘으면 지준이 '충분' 수준 아래로 내려왔다는 신호"),
+    I("sofr_p99", "SOFR 99퍼센타일 − SOFR", "liquidity", "단기자금 스프레드", "bp", "D", "뉴욕연은",
+      lambda: (S.nyfed_rate("secured/sofr", "percentPercentile99")
+               - S.nyfed_rate("secured/sofr", "percentRate")) * 100, risk=+1, dec=0,
+      desc="레포 금리 분포 꼬리. 튀면 일부 참가자 자금조달 압박"),
+    I("sofr_vol", "SOFR 거래량", "liquidity", "단기자금 거래량", "$bn", "D", "뉴욕연은",
+      lambda: S.nyfed_rate("secured/sofr", "volumeInBillions"), dec=0,
+      desc="SOFR 기준 레포 거래 규모"),
+    I("effr_vol", "EFFR 거래량", "liquidity", "단기자금 거래량", "$bn", "D", "뉴욕연은",
+      lambda: S.nyfed_rate("unsecured/effr", "volumeInBillions"), dec=0,
+      desc="연방기금시장 거래 규모"),
+
+    # ================================================================ 금리·수익률곡선
+    I("ust3m", "미국 3개월물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS3MO")),
+    I("ust2y", "미국 2년물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS2"),
+      desc="향후 2년 정책금리 기대를 반영"),
+    I("ust10y", "미국 10년물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS10"), risk=+1),
+    I("ust30y", "미국 30년물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS30"), risk=+1,
+      desc="재정·기간 프리미엄에 민감"),
+    I("t10y2y", "미국 10Y − 2Y", "rates", "미국 국채", "%p", "D", "FRED", fred("T10Y2Y"),
+      desc="역전(−) 후 재정상화(+)될 때 경기침체가 뒤따른 경우가 많음"),
+    I("t10y3m", "미국 10Y − 3M", "rates", "미국 국채", "%p", "D", "FRED", fred("T10Y3M"),
+      desc="뉴욕연은 침체확률 모형의 기반 지표"),
+    I("real10", "미국 10년 실질금리(TIPS)", "rates", "미국 국채", "%", "D", "FRED", fred("DFII10"), risk=+1,
+      desc="높을수록 성장주·금에 부담"),
+    I("bei10", "10년 기대인플레이션(BEI)", "rates", "미국 국채", "%", "D", "FRED", fred("T10YIE"),
+      desc="명목 10년 − TIPS 10년"),
+    I("move", "MOVE 지수", "rates", "미국 국채", "pt", "D", "Yahoo", yh("^MOVE"), risk=+1, dec=1,
+      desc="미 국채 옵션 내재변동성(채권판 VIX)"),
+    I("mort30", "30년 모기지 금리", "rates", "미국 국채", "%", "W", "FRED", fred("MORTGAGE30US"), risk=+1),
+    I("jgb2y", "일본 2년물", "rates", "일본", "%", "D", "일본 재무성", lambda: S.jgb("2Y"), dec=3),
+    I("jgb10y", "일본 10년물", "rates", "일본", "%", "D", "일본 재무성", lambda: S.jgb("10Y"), dec=3,
+      risk=+1),
+    I("us_jp_2y", "미·일 2년물 금리차", "rates", "일본", "%p", "D", "계산",
+      deps=["ust2y", "jgb2y"], calc=align_diff("ust2y", "jgb2y"), desc="USD/JPY와 동행하는 경향"),
+    I("us_jp_10y", "미·일 10년물 금리차", "rates", "일본", "%p", "D", "계산",
+      deps=["ust10y", "jgb10y"], calc=align_diff("ust10y", "jgb10y")),
+    I("de10y", "독일 10년물", "rates", "유럽", "%", "D", "Stooq/FRED",
+      first_ok(lambda: S.stooq("10dey.b"), fred("IRLTLT01DEM156N"))),
+    I("fr10y", "프랑스 10년물", "rates", "유럽", "%", "D", "Stooq/FRED",
+      first_ok(lambda: S.stooq("10fry.b"), fred("IRLTLT01FRM156N")), risk=+1),
+    I("it10y", "이탈리아 10년물", "rates", "유럽", "%", "D", "Stooq/FRED",
+      first_ok(lambda: S.stooq("10ity.b"), fred("IRLTLT01ITM156N"))),
+    I("fr_de", "프랑스 − 독일 10년물 스프레드", "rates", "유럽", "bp", "D", "계산",
+      deps=["fr10y", "de10y"], calc=align_diff("fr10y", "de10y", 100), risk=+1, dec=0,
+      desc="프랑스 재정위험 프리미엄. 국가 CDS의 무료 대용 지표", proxy="프랑스 국가 5Y CDS"),
+    I("kr3y", "한국 국고채 3년", "rates", "한국", "%", "D", "한국은행 ECOS",
+      lambda: S.ecos("817Y002", "D", "010200000"), dec=3),
+    I("kr10y", "한국 국고채 10년", "rates", "한국", "%", "D", "한국은행 ECOS",
+      lambda: S.ecos("817Y002", "D", "010210000"), dec=3),
+
+    # ================================================================ 신용시장
+    I("hy_oas", "HY OAS", "credit", "미국 회사채 스프레드", "bp", "D", "FRED(ICE BofA)",
+      lambda: S.fred("BAMLH0A0HYM2") * 100, risk=+1, dec=0, desc="하이일드 회사채 가산금리"),
+    I("ig_oas", "IG OAS", "credit", "미국 회사채 스프레드", "bp", "D", "FRED(ICE BofA)",
+      lambda: S.fred("BAMLC0A0CM") * 100, risk=+1, dec=0, desc="투자등급 회사채 가산금리"),
+    I("bbb_oas", "BBB OAS", "credit", "미국 회사채 스프레드", "bp", "D", "FRED(ICE BofA)",
+      lambda: S.fred("BAMLC0A4CBBB") * 100, risk=+1, dec=0, desc="투자등급 최하단. 강등 위험의 바로미터"),
+    I("ccc_oas", "CCC OAS", "credit", "미국 회사채 스프레드", "bp", "D", "FRED(ICE BofA)",
+      lambda: S.fred("BAMLH0A3HYC") * 100, risk=+1, dec=0, desc="가장 취약한 기업군. 가장 먼저 움직임"),
+    I("hy_ig", "HY − IG 스프레드", "credit", "미국 회사채 스프레드", "bp", "D", "계산",
+      deps=["hy_oas", "ig_oas"], calc=align_diff("hy_oas", "ig_oas"), risk=+1, dec=0,
+      desc="신용 차별화 정도. 확대되면 위험회피"),
+    I("cdx_hy_px", "HYG/IEF 비율 (CDX HY 대용)", "credit", "CDS 지수 대용", "지수", "D", "Yahoo 계산",
+      deps=["hyg", "ief"], calc=ratio("hyg", "ief"), risk=-1, proxy="CDX HY 5Y",
+      desc="하이일드 ETF ÷ 국채 ETF. 하락 = 신용위험 확대"),
+    I("cdx_ig_px", "LQD/IEF 비율 (CDX IG 대용)", "credit", "CDS 지수 대용", "지수", "D", "Yahoo 계산",
+      deps=["lqd", "ief"], calc=ratio("lqd", "ief"), risk=-1, proxy="CDX IG 5Y",
+      desc="투자등급 ETF ÷ 국채 ETF. 하락 = 신용위험 확대"),
+    I("euro_hy", "유로 HY OAS", "credit", "유럽 재정·은행", "bp", "D", "FRED(ICE BofA)",
+      lambda: S.fred("BAMLHE00EHYIOAS") * 100, risk=+1, dec=0, proxy="iTraxx Crossover"),
+    I("eu_banks_rel", "유럽 은행주 / 유럽 증시", "credit", "유럽 재정·은행", "지수", "D", "Yahoo 계산",
+      deps=["eufn", "vgk"], calc=ratio("eufn", "vgk"), risk=-1, proxy="iTraxx Senior Financials 5Y",
+      desc="유럽 금융주 상대강도. 하락 = 은행 신용 우려"),
+    I("bnp", "BNP Paribas 주가", "credit", "유럽 재정·은행", "€", "D", "Yahoo", yh("BNP.PA"), risk=-1,
+      proxy="BNP 선순위 5Y CDS"),
+    I("socgen", "Société Générale 주가", "credit", "유럽 재정·은행", "€", "D", "Yahoo", yh("GLE.PA"), risk=-1,
+      proxy="SocGen 선순위 5Y CDS"),
+    I("cagri", "Crédit Agricole 주가", "credit", "유럽 재정·은행", "€", "D", "Yahoo", yh("ACA.PA"), risk=-1,
+      proxy="Crédit Agricole 선순위 5Y CDS"),
+    I("fr_bank_vol", "프랑스 3대 은행 평균 변동성(21일)", "credit", "유럽 재정·은행", "%", "D", "계산",
+      deps=["bnp", "socgen", "cagri"],
+      calc=lambda d: pd.concat([realized_vol(d[k]) for k in ("bnp", "socgen", "cagri")], axis=1).mean(axis=1),
+      risk=+1, dec=1, proxy="프랑스 은행채 스프레드",
+      desc="주가 변동성은 CDS와 강하게 동행(머튼 모형)"),
+
+    # ================================================================ 레버리지·위험선호
+    I("margin_debt", "FINRA 마진부채", "risk", "FINRA 레버리지", "$bn", "M", "FINRA",
+      lambda: S.finra_margin()["debit"], risk=+1, dec=0, desc="신용거래 잔고(증권 담보 대출)"),
+    I("finra_cash", "FINRA 현금계좌 대기자금", "risk", "FINRA 레버리지", "$bn", "M", "FINRA",
+      lambda: S.finra_margin()["cash"], dec=0, desc="현금계좌의 여유 현금(Free credit, cash)"),
+    I("finra_margin_cr", "FINRA 마진계좌 대기자금", "risk", "FINRA 레버리지", "$bn", "M", "FINRA",
+      lambda: S.finra_margin()["margin_credit"], dec=0, desc="마진계좌의 여유 현금(Free credit, margin)"),
+    I("margin_net", "순마진부채(부채 − 대기자금)", "risk", "FINRA 레버리지", "$bn", "M", "계산",
+      deps=["margin_debt", "finra_cash", "finra_margin_cr"],
+      calc=lambda d: d["margin_debt"] - d["finra_cash"] - d["finra_margin_cr"], risk=+1, dec=0,
+      desc="마이너스 → 플러스 전환 등 극단값은 과열 신호"),
+    I("margin_yoy", "마진부채 전년비", "risk", "FINRA 레버리지", "%", "M", "계산",
+      deps=["margin_debt"], calc=lambda d: d["margin_debt"].pct_change(12) * 100, risk=+1, dec=1,
+      desc="+50% 이상은 과거 고점 부근에서 자주 나타남"),
+    I("nfci", "시카고 연은 금융환경지수(NFCI)", "risk", "금융환경", "pt", "W", "FRED", fred("NFCI"),
+      risk=+1, dec=3, desc="0보다 크면 평균보다 긴축적"),
+    I("anfci", "조정 NFCI", "risk", "금융환경", "pt", "W", "FRED", fred("ANFCI"), risk=+1, dec=3,
+      desc="경기 상황을 제거한 순수 금융여건"),
+    I("vix", "VIX", "risk", "변동성", "pt", "D", "Yahoo", yh("^VIX"), risk=+1, dec=1),
+    I("usdjpy_rv", "USD/JPY 1개월 실현변동성", "risk", "엔캐리", "%", "D", "계산",
+      deps=["usdjpy"], calc=lambda d: realized_vol(d["usdjpy"]), risk=+1, dec=1,
+      proxy="USD/JPY 1M 내재변동성", desc="엔 변동성이 급등하면 캐리트레이드 청산 위험"),
+    I("jpy_cot", "엔 선물 투기적 순포지션", "risk", "엔캐리", "천계약", "W", "CFTC", S.cftc_net,
+      dec=1, proxy="USD/JPY 위험반전(RR)",
+      desc="+면 엔 매수(롱) 우위. 쏠림이 클수록 되돌림 위험"),
+
+    # ================================================================ 실물·물가
+    I("cpi", "미국 CPI", "macro", "미국 물가", "% YoY", "M", "FRED", fred("CPIAUCSL"), tf="yoy", risk=+1),
+    I("core_cpi", "미국 근원 CPI", "macro", "미국 물가", "% YoY", "M", "FRED", fred("CPILFESL"), tf="yoy", risk=+1),
+    I("pce", "미국 PCE", "macro", "미국 물가", "% YoY", "M", "FRED", fred("PCEPI"), tf="yoy", risk=+1),
+    I("core_pce", "미국 근원 PCE", "macro", "미국 물가", "% YoY", "M", "FRED", fred("PCEPILFE"), tf="yoy",
+      risk=+1, desc="연준이 목표(2%)로 삼는 물가"),
+    I("ism", "ISM 제조업 PMI", "macro", "미국 경기", "pt", "M", "ISM 보도자료(누적)",
+      lambda: _history("ism"), dec=1, desc="50 이상 확장. 뉴스 헤드라인에서 매월 누적 수집"),
+    I("ism_prices", "ISM 지불가격 지수", "macro", "미국 경기", "pt", "M", "ISM 보도자료(누적)",
+      lambda: _history("ism_prices"), risk=+1, dec=1, desc="제조업 원가 압력. 60 이상이면 높은 수준"),
+    I("philly", "필라델피아 연은 제조업", "macro", "미국 경기", "pt", "M", "FRED",
+      fred("GACDFSA066MSFRBPHI"), dec=1, desc="ISM 선행 지역 서베이"),
+    I("empire", "뉴욕 연은 제조업", "macro", "미국 경기", "pt", "M", "FRED",
+      fred("GACDINA066MSFRBNY"), dec=1),
+    I("prices_paid_reg", "지역연은 지불가격 평균", "macro", "미국 경기", "pt", "M", "FRED 계산",
+      deps=["philly_pp", "empire_pp"], calc=avg_of("philly_pp", "empire_pp"), risk=+1, dec=1,
+      proxy="ISM 지불가격(보조)", desc="필라델피아·뉴욕 연은 지불가격 평균"),
+    I("cfnai", "시카고 연은 국가활동지수(3개월 평균)", "macro", "미국 경기", "pt", "M", "FRED",
+      fred("CFNAIMA3"), dec=2, desc="85개 실물지표 종합. −0.7 이하는 침체 신호"),
+    I("unrate", "미국 실업률", "macro", "미국 경기", "%", "M", "FRED", fred("UNRATE"), risk=+1, dec=1),
+    I("claims", "신규 실업수당 청구(4주 평균)", "macro", "미국 경기", "천건", "W", "FRED",
+      lambda: S.fred("IC4WSA") / 1000, risk=+1, dec=0),
+    I("real_retail", "실질 소매판매 증가율", "macro", "미국 소비·재고", "% YoY", "M", "FRED",
+      fred("RRSFS"), tf="yoy", dec=1),
+    I("retail_inv", "소매업체 재고 증가율", "macro", "미국 소비·재고", "% YoY", "M", "FRED",
+      fred("RETAILIMSA"), tf="yoy", dec=1, desc="판매보다 재고가 빨리 늘면 생산 둔화 압력"),
+    I("inv_sales", "소매 재고/판매 비율", "macro", "미국 소비·재고", "배", "M", "FRED",
+      fred("RETAILIRSA"), risk=+1, dec=2),
+    I("case_shiller", "케이스-쉴러 20개 도시 주택가격", "macro", "주택·자동차", "% YoY", "M", "FRED",
+      fred("SPCS20RSA"), tf="yoy", dec=1),
+    I("manheim", "맨하임 중고차 가격지수", "macro", "주택·자동차", "pt", "M", "Cox Automotive(누적)",
+      lambda: _history("manheim"), dec=1, desc="CPI 중고차 항목을 2~3개월 선행"),
+    I("used_car_cpi", "CPI 중고차", "macro", "주택·자동차", "% YoY", "M", "FRED",
+      fred("CUSR0000SETA02"), tf="yoy", dec=1, proxy="맨하임 지수 보조"),
+    I("imp_china", "미국 수입물가(중국산)", "macro", "무역 물가", "% YoY", "M", "FRED(BLS)",
+      fred("CHNTOT"), tf="yoy", dec=1),
+    I("china_ppi", "중국 생산자물가(PPI)", "macro", "무역 물가", "% YoY", "M", "FRED(OECD)",
+      fred("CHNPIEATI01GYM"), dec=1),
+    I("imp_ppi_ratio", "미국 수입물가(중국산) ÷ 중국 PPI", "macro", "무역 물가", "% YoY", "M", "계산",
+      deps=["imp_china", "china_ppi"], calc=yoy_ratio("imp_china", "china_ppi"), risk=+1, dec=1,
+      desc="+면 중국 출고가보다 미국 도착가가 더 오름 = 관세 등 비용을 미국이 부담"),
+    I("kr_ca", "한국 경상수지", "macro", "한국", "$백만", "M", "한국은행 ECOS",
+      lambda: S.ecos("301Y013", "M", item_name="경상수지"), risk=-1, dec=0),
+    I("kr_cli", "한국 선행지수 순환변동치", "macro", "한국", "pt", "M", "한국은행 ECOS(통계청)",
+      first_ok(lambda: S.ecos("901Y067", "M", item_name="선행지수순환변동치"),
+               lambda: S.ecos("901Y067", "M", "I16E")), dec=1,
+      desc="100 위 = 추세 이상. 방향(상승/하락)이 경기 전환을 6개월가량 선행"),
+    I("kr_coi", "한국 동행지수 순환변동치", "macro", "한국", "pt", "M", "한국은행 ECOS(통계청)",
+      lambda: S.ecos("901Y067", "M", item_name="동행지수순환변동치"), dec=1),
+
+    # ================================================================ 환율·원자재
+    I("usdkrw", "원/달러", "fx", "환율", "원", "D", "Yahoo/FRED",
+      first_ok(yh("KRW=X"), fred("DEXKOUS")), risk=+1, dec=1),
+    I("usdjpy", "엔/달러", "fx", "환율", "엔", "D", "Yahoo/FRED",
+      first_ok(yh("JPY=X"), fred("DEXJPUS")), dec=2),
+    I("eurusd", "달러/유로", "fx", "환율", "$", "D", "Yahoo/FRED",
+      first_ok(yh("EURUSD=X"), fred("DEXUSEU")), dec=4),
+    I("usdcny", "위안/달러", "fx", "환율", "위안", "D", "Yahoo/FRED",
+      first_ok(yh("CNY=X"), fred("DEXCHUS")), dec=4),
+    I("dxy", "달러인덱스(DXY)", "fx", "환율", "pt", "D", "Yahoo",
+      first_ok(yh("DX-Y.NYB"), fred("DTWEXBGS")), dec=2),
+    I("wti", "WTI", "fx", "유가", "$/bbl", "D", "Yahoo/FRED",
+      first_ok(yh("CL=F"), fred("DCOILWTICO")), dec=2),
+    I("brent", "브렌트", "fx", "유가", "$/bbl", "D", "Yahoo/FRED",
+      first_ok(yh("BZ=F"), fred("DCOILBRENTEU")), dec=2),
+    I("dubai", "두바이유", "fx", "유가", "$/bbl", "M", "FRED(IMF)", fred("POILDUBUSDM"), dec=2,
+      desc="월평균. 아시아(한국) 원유 도입 기준"),
+    I("ho", "난방유/디젤(NY Harbor ULSD)", "fx", "정제유·마진", "$/gal", "D", "Yahoo", yh("HO=F"), dec=3),
+    I("rbob", "휘발유(RBOB)", "fx", "정제유·마진", "$/gal", "D", "Yahoo", yh("RB=F"), dec=3),
+    I("crack321", "3-2-1 크랙 스프레드", "fx", "정제유·마진", "$/bbl", "D", "계산",
+      deps=["rbob", "ho", "wti"], calc=crack_321, dec=1, proxy="정제마진",
+      desc="원유 3배럴 → 휘발유 2 + 디젤 1. 정유사 마진의 대표 지표"),
+    I("diesel_crack", "디젤 크랙(ULSD − 브렌트)", "fx", "정제유·마진", "$/bbl", "D", "계산",
+      deps=["ho", "brent"], calc=diesel_crack, dec=1),
+    I("gold", "금", "fx", "기타 원자재", "$/oz", "D", "Yahoo", yh("GC=F"), dec=0),
+    I("copper", "구리", "fx", "기타 원자재", "$/lb", "D", "Yahoo", yh("HG=F"), dec=3,
+      desc="경기 민감 원자재"),
+]
+
+# 계산에만 쓰이는 숨은 시리즈 (대시보드에 표시 안 함)
+HIDDEN = [
+    I("hyg", "HYG", "credit", "_", "$", "D", "Yahoo", yh("HYG")),
+    I("lqd", "LQD", "credit", "_", "$", "D", "Yahoo", yh("LQD")),
+    I("ief", "IEF", "credit", "_", "$", "D", "Yahoo", yh("IEF")),
+    I("eufn", "EUFN", "credit", "_", "$", "D", "Yahoo", yh("EUFN")),
+    I("vgk", "VGK", "credit", "_", "$", "D", "Yahoo", yh("VGK")),
+    I("philly_pp", "필라델피아 지불가격", "macro", "_", "pt", "M", "FRED", fred("PPCDFSA066MSFRBPHI")),
+    I("empire_pp", "뉴욕 지불가격", "macro", "_", "pt", "M", "FRED", fred("PPCDINA066MSFRBNY")),
+]
+
+# AI 신용리스크: 기업별
+BIGTECH = [("MSFT", "Microsoft"), ("GOOGL", "Alphabet"), ("AMZN", "Amazon"),
+           ("META", "Meta"), ("ORCL", "Oracle")]
+NEOCLOUD = [("CRWV", "CoreWeave"), ("NBIS", "Nebius"), ("IREN", "IREN"),
+            ("APLD", "Applied Digital")]  # Crusoe는 비상장 → 뉴스로만 추적
+
+for tk, nm in BIGTECH + NEOCLOUD:
+    grp = "빅테크" if (tk, nm) in BIGTECH else "네오클라우드"
+    k = tk.lower()
+    HIDDEN.append(I(f"px_{k}", f"{nm} 주가", "ai", "_", "$", "D", "Yahoo", yh(tk)))
+    INDICATORS.append(I(f"dd_{k}", f"{nm} 고점대비 낙폭", "ai", f"{grp}: 주가 낙폭(1년 고점 대비)", "%",
+                        "D", "Yahoo 계산", deps=[f"px_{k}"],
+                        calc=(lambda kk: lambda d: drawdown(d[f"px_{kk}"]))(k), risk=-1, dec=1,
+                        proxy=f"{nm} 5Y CDS"))
+    INDICATORS.append(I(f"vol_{k}", f"{nm} 변동성(21일)", "ai", f"{grp}: 주가 변동성", "%",
+                        "D", "Yahoo 계산", deps=[f"px_{k}"],
+                        calc=(lambda kk: lambda d: realized_vol(d[f"px_{kk}"]))(k), risk=+1, dec=1,
+                        proxy=f"{nm} 회사채 OAS",
+                        desc="주식 변동성 상승은 신용 스프레드 확대와 동행"))
+
+AI_COMPANIES = BIGTECH + NEOCLOUD
+
+NEWS_QUERIES = {
+    "ai_credit": [
+        ("빅테크 회사채 발행", "(Oracle OR Meta OR Alphabet OR Amazon OR Microsoft) bond sale OR bond offering OR notes offering"),
+        ("빅테크 CDS·스프레드", "(Oracle OR Meta OR CoreWeave) credit default swaps OR CDS OR spreads widen"),
+        ("CoreWeave 부채·리파이낸싱", "CoreWeave debt OR notes OR loan OR refinancing"),
+        ("Nebius·IREN·Applied Digital 자금조달", "(Nebius OR IREN OR \"Applied Digital\") convertible OR notes OR financing"),
+        ("Crusoe 자금조달", "Crusoe data center financing OR debt OR loan"),
+        ("GPU 담보대출", "GPU-backed loan OR GPU collateral OR GPU financing LTV"),
+        ("데이터센터 프로젝트채·ABS", "data center bond OR ABS OR project finance spread"),
+        ("AI 인프라 채권 발행 실패·연기", "AI data center bond pulled OR postponed OR weak demand OR struggles"),
+    ],
+    "europe": [
+        ("프랑스 재정·국채", "France OAT spread OR French budget OR France rating"),
+        ("프랑스 은행 신용", "BNP Paribas OR Societe Generale OR Credit Agricole CDS OR bonds OR spreads"),
+    ],
+    "japan": [("엔캐리·BOJ", "yen carry trade OR Bank of Japan rate OR JGB yields")],
+    "auction": [("미 국채 입찰", "Treasury auction tail OR bid-to-cover OR weak demand")],
+}
+
+CB_FEEDS = {
+    "FOMC": [("rss", "https://www.federalreserve.gov/feeds/press_monetary.xml"),
+             ("news", "FOMC statement federal funds rate decision")],
+    "ECB": [("rss", "https://www.ecb.europa.eu/rss/press.html"),
+            ("news", "ECB monetary policy decision Lagarde rates")],
+    "BOJ": [("news", "Bank of Japan monetary policy meeting decision Ueda")],
+    "한국은행": [("news_ko", "한국은행 금융통화위원회 기준금리 결정")],
+}
+
+
+def _history(name):
+    import json
+    import os
+    p = os.path.join("docs", "history", f"{name}.json")
+    if not os.path.exists(p):
+        raise RuntimeError(f"{name} 누적 데이터 없음")
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
+    s = pd.Series({pd.Timestamp(k + "-01") + pd.offsets.MonthEnd(0): v for k, v in d.items()})
+    if s.empty:
+        raise RuntimeError(f"{name} 누적 데이터 비어 있음")
+    return s.sort_index()

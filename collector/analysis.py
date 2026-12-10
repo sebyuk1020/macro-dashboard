@@ -1,0 +1,336 @@
+"""요약표, 경기순환 위치, 규칙 기반 해석."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pandas as pd
+
+DIFF_UNITS = {"%", "%p", "bp", "% YoY", "pt"}
+
+
+def _at(s: pd.Series, when: pd.Timestamp):
+    x = s[s.index <= when]
+    return None if x.empty else float(x.iloc[-1])
+
+
+def summarize(meta: dict, s: pd.Series) -> dict:
+    s = s.dropna()
+    if s.empty:
+        return {}
+    last_d = s.index[-1]
+    last = float(s.iloc[-1])
+    mode = "diff" if meta["unit"] in DIFF_UNITS else "pct"
+    out = {"last": last, "date": last_d.strftime("%Y-%m-%d"), "mode": mode}
+    for key, days in (("w1", 7), ("m1", 30), ("m3", 91), ("y1", 365)):
+        if meta["freq"] in ("M", "Q") and key == "w1":
+            out[key] = None
+            continue
+        if meta["freq"] in ("M", "Q") and key == "m1":
+            prev = float(s.iloc[-2]) if len(s) > 1 else None
+        else:
+            prev = _at(s, last_d - pd.Timedelta(days=days))
+        if prev is None:
+            out[key] = None
+        elif mode == "diff":
+            mult = 1
+            out[key] = (last - prev) * mult
+        else:
+            out[key] = (last / prev - 1) * 100 if prev else None
+    w = s[s.index >= last_d - pd.Timedelta(days=365 * 3)]
+    out["pct3y"] = float((w < last).mean() * 100) if len(w) > 10 else None
+    out["min3y"] = float(w.min()) if len(w) else None
+    out["max3y"] = float(w.max()) if len(w) else None
+    # 신호
+    sig = "중립"
+    r, p = meta.get("risk", 0), out["pct3y"]
+    if p is not None and r:
+        hot = p if r > 0 else 100 - p
+        if hot >= 95:
+            sig = "경고"
+        elif hot >= 80:
+            sig = "주의"
+        elif hot <= 20:
+            sig = "안정"
+    out["signal"] = sig
+    stale_days = {"D": 7, "W": 16, "M": 75, "Q": 150}[meta["freq"]]
+    out["stale"] = bool((pd.Timestamp.today() - last_d).days > stale_days)
+    return out
+
+
+# ---------------------------------------------------------------- 경기순환
+def _monthly(s: pd.Series) -> pd.Series:
+    return s.resample("ME").last().dropna()
+
+
+def _z(s: pd.Series) -> pd.Series:
+    s = s.dropna()
+    base = s[(s.index < "2020-03-01") | (s.index > "2021-06-30")]  # 코로나 왜곡 제외
+    sd = base.std()
+    if not sd or math.isnan(sd):
+        return s * 0
+    return ((s - base.mean()) / sd).clip(-3, 3)
+
+
+PHASES = {
+    "확장": "성장 수준이 평균 이상이고 계속 개선되는 국면",
+    "둔화": "성장 수준은 평균 이상이지만 모멘텀이 꺾인 국면(후기 사이클)",
+    "수축": "성장 수준이 평균 아래이고 계속 악화되는 국면",
+    "회복": "성장 수준은 평균 아래지만 바닥을 지나 개선되는 국면",
+}
+
+
+def phase_of(level, mom):
+    if level >= 0:
+        return "확장" if mom >= 0 else "둔화"
+    return "회복" if mom >= 0 else "수축"
+
+
+def cycle(d: dict[str, pd.Series]) -> dict:
+    comps = {}
+
+    def add(key, label, series, sign=1, tf=None):
+        if key not in d:
+            return
+        s = _monthly(d[key])
+        if tf == "chg6":
+            s = s - s.shift(6)
+        if tf == "yoy":
+            s = s.pct_change(12) * 100
+        comps[key] = (label, sign * _z(s.dropna()))
+
+    add("cfnai", "시카고연은 활동지수", None)
+    add("ism", "ISM 제조업", None)
+    add("philly", "필라델피아 연은", None)
+    add("empire", "뉴욕 연은", None)
+    add("real_retail", "실질 소매판매", None)
+    add("unrate", "실업률 6개월 변화(역)", None, sign=-1, tf="chg6")
+    add("claims", "실업수당 청구 전년비(역)", None, sign=-1, tf="yoy")
+    add("t10y3m", "장단기 금리차(10Y-3M)", None)
+
+    if not comps:
+        return {}
+    df = pd.concat({k: v[1] for k, v in comps.items()}, axis=1)
+    df = df[df.index >= "2016-01-01"].ffill(limit=2)
+    g = df.mean(axis=1, skipna=True).dropna()
+    g = g.rolling(2, min_periods=1).mean()  # 노이즈 완화
+    mom = g - g.shift(3)
+    trail = []
+    for dt in g.index[-18:]:
+        if pd.isna(mom.get(dt)):
+            continue
+        trail.append({"date": dt.strftime("%Y-%m"), "level": round(float(g[dt]), 3),
+                      "mom": round(float(mom[dt]), 3)})
+    lv, mm = float(g.iloc[-1]), float(mom.iloc[-1])
+    us_phase = phase_of(lv, mm)
+    latest_comp = []
+    for k, (label, z) in comps.items():
+        z = z.dropna()
+        if z.empty:
+            continue
+        latest_comp.append({"id": k, "label": label, "z": round(float(z.iloc[-1]), 2),
+                            "date": z.index[-1].strftime("%Y-%m")})
+    out = {"us": {"phase": us_phase, "desc": PHASES[us_phase], "level": round(lv, 3),
+                  "mom": round(mm, 3), "trail": trail, "components": latest_comp}}
+
+    # 한국: 선행지수 순환변동치
+    if "kr_cli" in d:
+        k = _monthly(d["kr_cli"]).dropna()
+        if len(k) > 6:
+            kl = k - 100
+            km = k - k.shift(3)
+            ktrail = [{"date": dt.strftime("%Y-%m"), "level": round(float(kl[dt]), 2),
+                       "mom": round(float(km[dt]), 2)} for dt in k.index[-18:] if not pd.isna(km.get(dt))]
+            kp = phase_of(float(kl.iloc[-1]), float(km.iloc[-1]))
+            # 연속 상승/하락 개월 수
+            dif = k.diff().dropna()
+            run, sign = 0, np.sign(dif.iloc[-1])
+            for v in dif.iloc[::-1]:
+                if np.sign(v) == sign and v != 0:
+                    run += 1
+                else:
+                    break
+            out["kr"] = {"phase": kp, "desc": PHASES[kp], "level": round(float(k.iloc[-1]), 1),
+                         "mom": round(float(km.iloc[-1]), 2), "trail": ktrail,
+                         "run": int(run), "run_dir": "상승" if sign > 0 else "하락",
+                         "date": k.index[-1].strftime("%Y-%m")}
+
+    # 금융 스트레스(일간 기준)
+    stress_parts = []
+    for key, label in (("hy_oas", "HY OAS"), ("nfci", "NFCI"), ("move", "MOVE"), ("vix", "VIX"),
+                       ("sofr_iorb", "SOFR−IORB"), ("usdjpy_rv", "엔 변동성")):
+        if key not in d:
+            continue
+        s = d[key].dropna()
+        w = s[s.index >= s.index[-1] - pd.Timedelta(days=365 * 5)]
+        if len(w) < 30:
+            continue
+        p = float((w < s.iloc[-1]).mean() * 100)
+        stress_parts.append({"id": key, "label": label, "pct": round(p)})
+    if stress_parts:
+        avg = float(np.mean([x["pct"] for x in stress_parts]))
+        lvl = "높음" if avg >= 75 else "보통 이상" if avg >= 55 else "보통" if avg >= 35 else "낮음"
+        out["stress"] = {"score": round(avg), "level": lvl, "parts": stress_parts}
+
+    # 물가 방향
+    if "core_pce" in d:
+        cp = d["core_pce"].dropna()
+        if len(cp) > 4:
+            ch = float(cp.iloc[-1] - cp.iloc[-4])
+            out["inflation"] = {"core_pce": round(float(cp.iloc[-1]), 2), "chg3m": round(ch, 2),
+                                "dir": "재가속" if ch > 0.1 else "둔화" if ch < -0.1 else "정체",
+                                "date": cp.index[-1].strftime("%Y-%m")}
+
+    # 유동성 방향
+    if "net_liq" in d:
+        nl = d["net_liq"].dropna()
+        if len(nl) > 14:
+            ch = float(nl.iloc[-1] - nl.iloc[-14])
+            out["liquidity"] = {"net_liq": round(float(nl.iloc[-1])), "chg13w": round(ch),
+                                "dir": "확대" if ch > 50 else "축소" if ch < -50 else "횡보"}
+
+    # 침체 경고등
+    flags = []
+    if "t10y3m" in d:
+        c = d["t10y3m"].dropna()
+        inv = c[c.index >= c.index[-1] - pd.Timedelta(days=730)]
+        was_inv = bool((inv < 0).any())
+        if c.iloc[-1] < 0:
+            flags.append({"name": "10Y-3M 역전 중", "on": True, "note": f"현재 {c.iloc[-1]:.2f}%p"})
+        elif was_inv:
+            flags.append({"name": "10Y-3M 역전 해소(재정상화)", "on": True,
+                          "note": "역사적으로 역전 해소 이후 침체가 시작된 경우가 많음"})
+        else:
+            flags.append({"name": "10Y-3M 역전", "on": False, "note": f"현재 {c.iloc[-1]:.2f}%p"})
+    if "unrate" in d:
+        u = d["unrate"].dropna()
+        if len(u) > 15:
+            u3 = u.rolling(3).mean()
+            sahm = float(u3.iloc[-1] - u3.iloc[-13:-1].min())
+            flags.append({"name": "삼의 법칙(실업률)", "on": sahm >= 0.5,
+                          "note": f"3개월 평균 실업률이 12개월 저점 대비 +{sahm:.2f}%p (0.5 이상이면 발동)"})
+    if "hy_oas" in d:
+        h = d["hy_oas"].dropna()
+        ch = float(h.iloc[-1] - _at(h, h.index[-1] - pd.Timedelta(days=91)))
+        flags.append({"name": "HY 스프레드 급등", "on": ch >= 100,
+                      "note": f"3개월 {ch:+.0f}bp (100bp 이상 확대면 경고)"})
+    if "cfnai" in d:
+        c = d["cfnai"].dropna()
+        flags.append({"name": "CFNAI-MA3 침체 임계", "on": bool(c.iloc[-1] <= -0.7),
+                      "note": f"현재 {c.iloc[-1]:.2f} (−0.7 이하면 침체 진입 신호)"})
+    out["flags"] = flags
+    return out
+
+
+# ---------------------------------------------------------------- 규칙 기반 코멘트
+def _fmt(v, dec=2):
+    return "-" if v is None else f"{v:,.{dec}f}"
+
+
+def commentary(rows: dict, cyc: dict) -> dict:
+    """카테고리별 자동 해석 문장."""
+    c = {k: [] for k in ("overview", "policy", "liquidity", "rates", "credit", "ai", "risk", "macro", "fx")}
+
+    def r(i):
+        return rows.get(i, {})
+
+    def chg(i, k="m1"):
+        return r(i).get(k)
+
+    # 개요
+    if cyc.get("us"):
+        u = cyc["us"]
+        c["overview"].append(
+            f"미국 경기는 '{u['phase']}' 국면으로 판단됩니다({u['desc']}). 성장 종합점수 {u['level']:+.2f}, "
+            f"3개월 모멘텀 {u['mom']:+.2f}.")
+    if cyc.get("kr"):
+        k = cyc["kr"]
+        c["overview"].append(
+            f"한국 선행지수 순환변동치는 {k['level']:.1f}({k['date']}), {k['run']}개월 연속 {k['run_dir']} → '{k['phase']}' 국면.")
+    if cyc.get("stress"):
+        s = cyc["stress"]
+        c["overview"].append(f"금융 스트레스는 '{s['level']}' 수준입니다(최근 5년 백분위 평균 {s['score']}).")
+    if cyc.get("inflation"):
+        i = cyc["inflation"]
+        c["overview"].append(f"근원 PCE {i['core_pce']:.2f}%로 3개월 전보다 {i['chg3m']:+.2f}%p → 물가 압력 {i['dir']}.")
+    if cyc.get("liquidity"):
+        l = cyc["liquidity"]
+        c["overview"].append(f"순유동성(연준 총자산−TGA−RRP)은 13주간 {l['chg13w']:+,}$bn → {l['dir']}.")
+    on = [f["name"] for f in cyc.get("flags", []) if f["on"]]
+    if on:
+        c["overview"].append("켜진 경고등: " + ", ".join(on) + ".")
+
+    # 정책
+    if r("us_jp_policy"):
+        c["policy"].append(f"미·일 정책금리차 {_fmt(r('us_jp_policy')['last'])}%p, 1년 변화 {_fmt(chg('us_jp_policy','y1'))}%p.")
+    if r("us_kr_policy"):
+        c["policy"].append(f"한·미 금리차 {_fmt(r('us_kr_policy')['last'])}%p.")
+
+    # 유동성
+    if r("reserves") and r("rrp"):
+        c["liquidity"].append(
+            f"지준 {_fmt(r('reserves')['last'],0)}$bn(1개월 {_fmt(chg('reserves'),1)}%), "
+            f"RRP {_fmt(r('rrp')['last'],0)}$bn, TGA {_fmt(r('tga')['last'],0)}$bn.")
+    if r("sofr_iorb"):
+        v = r("sofr_iorb")["last"]
+        msg = "SOFR가 IORB를 웃돌아 레포시장 자금이 빠듯합니다" if v > 0 else "SOFR가 IORB 아래로 레포시장은 안정적입니다"
+        c["liquidity"].append(f"SOFR−IORB {v:+.0f}bp: {msg}.")
+    if r("sofr_effr"):
+        c["liquidity"].append(f"SOFR−EFFR {r('sofr_effr')['last']:+.0f}bp(3년 백분위 {_fmt(r('sofr_effr')['pct3y'],0)}).")
+
+    # 금리
+    if r("t10y2y") and r("t10y3m"):
+        c["rates"].append(f"10Y−2Y {r('t10y2y')['last']:+.2f}%p, 10Y−3M {r('t10y3m')['last']:+.2f}%p "
+                          f"(3개월 변화 {_fmt(chg('t10y3m','m3'))}%p).")
+    if r("ust10y") and r("real10") and r("bei10"):
+        c["rates"].append(f"미 10년물 {r('ust10y')['last']:.2f}% = 실질 {r('real10')['last']:.2f}% + 기대인플레 {r('bei10')['last']:.2f}%. "
+                          f"1개월 변화: 명목 {_fmt(chg('ust10y'))}%p, 실질 {_fmt(chg('real10'))}%p.")
+    if r("fr_de"):
+        c["rates"].append(f"프랑스−독일 10년 스프레드 {r('fr_de')['last']:.0f}bp(3년 백분위 {_fmt(r('fr_de')['pct3y'],0)}).")
+    if r("us_jp_10y"):
+        c["rates"].append(f"미·일 10년 금리차 {r('us_jp_10y')['last']:.2f}%p, 일본 10년물 {r('jgb10y').get('last', float('nan')):.3f}%.")
+    if r("move"):
+        c["rates"].append(f"MOVE {r('move')['last']:.0f}(3년 백분위 {_fmt(r('move')['pct3y'],0)}).")
+
+    # 신용
+    if r("hy_oas"):
+        c["credit"].append(f"HY OAS {r('hy_oas')['last']:.0f}bp(1개월 {_fmt(chg('hy_oas'),0)}bp, 3년 백분위 {_fmt(r('hy_oas')['pct3y'],0)}), "
+                           f"IG {r('ig_oas').get('last',0):.0f}bp, BBB {r('bbb_oas').get('last',0):.0f}bp.")
+    if r("ccc_oas") and r("hy_oas"):
+        c["credit"].append(f"CCC OAS 1개월 변화 {_fmt(chg('ccc_oas'),0)}bp — 취약 기업군 동향.")
+
+    # AI
+    for grp, ids in (("빅테크", ["msft", "googl", "amzn", "meta", "orcl"]),
+                     ("네오클라우드", ["crwv", "nbis", "iren", "apld"])):
+        dd = [(k, r(f"dd_{k}").get("last")) for k in ids if r(f"dd_{k}")]
+        if dd:
+            worst = min(dd, key=lambda x: x[1])
+            avg = np.mean([x[1] for x in dd])
+            c["ai"].append(f"{grp} 1년 고점대비 평균 낙폭 {avg:.1f}%, 가장 약한 종목 {worst[0].upper()} {worst[1]:.1f}%.")
+
+    # 위험선호
+    if r("margin_yoy"):
+        c["risk"].append(f"마진부채 {_fmt(r('margin_debt').get('last'),0)}$bn, 전년비 {r('margin_yoy')['last']:+.1f}%.")
+    if r("nfci"):
+        v = r("nfci")["last"]
+        c["risk"].append(f"NFCI {v:+.3f} → 금융여건 {'평균보다 완화적' if v < 0 else '평균보다 긴축적'}.")
+    if r("usdjpy_rv"):
+        c["risk"].append(f"USD/JPY 1개월 실현변동성 {r('usdjpy_rv')['last']:.1f}%(3년 백분위 {_fmt(r('usdjpy_rv')['pct3y'],0)}).")
+
+    # 실물
+    if r("core_pce") and r("core_cpi"):
+        c["macro"].append(f"근원 CPI {r('core_cpi')['last']:.2f}%, 근원 PCE {r('core_pce')['last']:.2f}% (전년비).")
+    if r("ism"):
+        c["macro"].append(f"ISM 제조업 {r('ism')['last']:.1f}({r('ism')['date'][:7]}), 지불가격 {r('ism_prices').get('last', float('nan')):.1f}.")
+    if r("real_retail") and r("retail_inv"):
+        c["macro"].append(f"실질 소매판매 {r('real_retail')['last']:+.1f}% vs 소매재고 {r('retail_inv')['last']:+.1f}% (전년비).")
+    if r("imp_ppi_ratio"):
+        c["macro"].append(f"중국산 수입물가 ÷ 중국 PPI 전년비 {r('imp_ppi_ratio')['last']:+.1f}% "
+                          f"→ {'미국 측 비용 부담 증가' if r('imp_ppi_ratio')['last'] > 0 else '중국 수출가격 하락이 전가'}.")
+
+    # 환율·원자재
+    if r("usdkrw"):
+        c["fx"].append(f"원/달러 {r('usdkrw')['last']:,.1f}원(1개월 {_fmt(chg('usdkrw'),1)}%), DXY {r('dxy').get('last',0):.1f}.")
+    if r("crack321"):
+        c["fx"].append(f"WTI ${r('wti').get('last',0):.1f}, 3-2-1 크랙 ${r('crack321')['last']:.1f}/bbl.")
+    return c
