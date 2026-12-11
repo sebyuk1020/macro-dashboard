@@ -32,15 +32,28 @@ SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": BROWSER_UA})
 
 
-def get(url, params=None, headers=None, timeout=40, tries=3):
+_HOST_FAILS: dict[str, int] = {}
+
+
+def get(url, params=None, headers=None, timeout=30, tries=3):
+    """같은 사이트가 연속 3번 응답하지 않으면 그 사이트는 이번 실행에서 건너뛴다(차단 대비)."""
+    host = url.split("/")[2]
+    if _HOST_FAILS.get(host, 0) >= 3:
+        raise RuntimeError(f"{host} 응답 없음(이번 실행에서 건너뜀)")
     last = None
     for i in range(tries):
         try:
             r = SESSION.get(url, params=params, headers=headers, timeout=timeout)
             if r.status_code == 200:
+                _HOST_FAILS[host] = 0
                 return r
             last = RuntimeError(f"HTTP {r.status_code} {url[:120]}")
             if r.status_code in (400, 401, 403, 404):
+                break
+        except (requests.Timeout, requests.ConnectionError) as e:
+            last = e
+            _HOST_FAILS[host] = _HOST_FAILS.get(host, 0) + 1
+            if _HOST_FAILS[host] >= 3:
                 break
         except Exception as e:  # noqa: BLE001
             last = e
@@ -62,7 +75,7 @@ FRED_KEY = os.environ.get("FRED_API_KEY", "")
 def fred_csv(series_id: str, start: str = START) -> pd.Series:
     """API 키 없이 쓰는 FRED 그래프 CSV 다운로드(웹사이트의 'Download' 버튼과 같은 경로)."""
     r = get("https://fred.stlouisfed.org/graph/fredgraph.csv",
-            params={"id": series_id, "cosd": start})
+            params={"id": series_id, "cosd": start}, timeout=20, tries=2)
     df = pd.read_csv(io.StringIO(r.text))
     s = df.set_index(df.columns[0])[df.columns[1]].replace(".", None)
     out = _clean(s)
