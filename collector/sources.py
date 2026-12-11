@@ -723,3 +723,33 @@ def ecos_find(table_words: list[str], item_word: str, cycle: str = "M") -> pd.Se
                 except Exception as e:  # noqa: BLE001
                     tried[-1] += f" (오류 {str(e)[:60]})"
     raise RuntimeError(f"ECOS 검색 실패 {table_words}/{item_word}: 후보 {[(c['STAT_CODE'], c['STAT_NAME']) for c in cands][:12]} 시도 {tried[:8]}")
+
+
+def nbs_ppi() -> pd.Series:
+    """중국 국가통계국: 공업생산자출고가격지수(전년동월=100) → 전년비(%)."""
+    import json as _json
+    params = {
+        "m": "QueryData", "dbcode": "hgyd", "rowcode": "zb", "colcode": "sj", "wds": "[]",
+        "dfwds": _json.dumps([{"wdcode": "zb", "valuecode": "A010801"},
+                              {"wdcode": "sj", "valuecode": "LAST60"}]),
+        "k1": str(int(time.time() * 1000)),
+    }
+    r = get("https://data.stats.gov.cn/english/easyquery.htm", params=params, tries=2,
+            headers={"Referer": "https://data.stats.gov.cn/english/easyquery.htm?cn=A01"})
+    js = r.json()
+    nodes = js.get("returndata", {}).get("datanodes", [])
+    out = {}
+    for n in nodes:
+        d = n.get("data", {})
+        if not d.get("hasdata"):
+            continue
+        wd = {w["wdcode"]: w["valuecode"] for w in n.get("wds", [])}
+        if not wd.get("zb", "").startswith("A01080101"):
+            continue
+        t = wd.get("sj")
+        if t and len(t) == 6:
+            out[pd.Timestamp(int(t[:4]), int(t[4:]), 1) + pd.offsets.MonthEnd(0)] = float(d["data"]) - 100
+    s = pd.Series(out).sort_index()
+    if s.empty:
+        raise RuntimeError(f"NBS PPI 비어 있음: {str(js)[:150]}")
+    return s
