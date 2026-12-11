@@ -89,7 +89,9 @@ def fred(series_id: str, start: str = START) -> pd.Series:
         return fred_csv(series_id, start)
     try:
         return _fred_api(series_id, start)
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        if "HTTP 4" in str(e):  # 잘못된 시리즈 ID 등: CSV로 재시도해도 소용없음
+            raise
         return fred_csv(series_id, start)
 
 

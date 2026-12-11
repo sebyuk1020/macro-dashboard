@@ -208,7 +208,7 @@ def cycle(d: dict[str, pd.Series]) -> dict:
             u3 = u.rolling(3).mean()
             sahm = float(u3.iloc[-1] - u3.iloc[-13:-1].min())
             flags.append({"name": "삼의 법칙(실업률)", "on": sahm >= 0.5,
-                          "note": f"3개월 평균 실업률이 12개월 저점 대비 +{sahm:.2f}%p (0.5 이상이면 발동)"})
+                          "note": f"3개월 평균 실업률이 12개월 저점 대비 {sahm:+.2f}%p (0.5 이상이면 발동)"})
     if "hy_oas" in d:
         h = d["hy_oas"].dropna()
         ch = float(h.iloc[-1] - _at(h, h.index[-1] - pd.Timedelta(days=91)))

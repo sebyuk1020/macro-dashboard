@@ -304,7 +304,7 @@ INDICATORS = [
     I("philly", "필라델피아 연은 제조업", "macro", "미국 경기", "pt", "M", "FRED",
       fred("GACDFSA066MSFRBPHI"), dec=1, desc="ISM 선행 지역 서베이"),
     I("empire", "뉴욕 연은 제조업", "macro", "미국 경기", "pt", "M", "FRED",
-      fred("GACDINA066MSFRBNY"), dec=1),
+      fred("GACDISA066MSFRBNY"), dec=1),
     I("prices_paid_reg", "지역연은 지불가격 평균", "macro", "미국 경기", "pt", "M", "FRED 계산",
       deps=["philly_pp", "empire_pp"], calc=avg_of("philly_pp", "empire_pp"), risk=+1, dec=1,
       proxy="ISM 지불가격(보조)", desc="필라델피아·뉴욕 연은 지불가격 평균"),
@@ -378,7 +378,7 @@ HIDDEN = [
     I("eufn", "EUFN", "credit", "_", "$", "D", "Yahoo", yh("EUFN")),
     I("vgk", "VGK", "credit", "_", "$", "D", "Yahoo", yh("VGK")),
     I("philly_pp", "필라델피아 지불가격", "macro", "_", "pt", "M", "FRED", fred("PPCDFSA066MSFRBPHI")),
-    I("empire_pp", "뉴욕 지불가격", "macro", "_", "pt", "M", "FRED", fred("PPCDINA066MSFRBNY")),
+    I("empire_pp", "뉴욕 지불가격", "macro", "_", "pt", "M", "FRED", fred("PPCDISA066MSFRBNY")),
 ]
 
 # AI 신용리스크: 기업별
