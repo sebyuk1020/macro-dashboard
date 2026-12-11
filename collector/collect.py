@@ -123,6 +123,16 @@ def main():
     ):
         try:
             vals = S.headline_values(q, pat)
+            if name == "manheim":
+                try:
+                    hist_n = 0
+                    hp = os.path.join(HIST, "manheim.json")
+                    if os.path.exists(hp):
+                        with open(hp, encoding="utf-8") as f:
+                            hist_n = len(json.load(f))
+                    vals.update(S.manheim(months_back=24 if hist_n < 12 else 3))
+                except Exception as e:  # noqa: BLE001
+                    log(f"Cox 맨하임 실패: {e}")
             if name in ("ism", "ism_prices"):
                 try:
                     vals.update(S.ism_report()[name])

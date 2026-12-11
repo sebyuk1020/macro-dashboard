@@ -753,3 +753,69 @@ def nbs_ppi() -> pd.Series:
     if s.empty:
         raise RuntimeError(f"NBS PPI 비어 있음: {str(js)[:150]}")
     return s
+
+
+# ---------------------------------------------------------------- 맨하임 중고차 지수 (Cox Automotive)
+_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
+           "september", "october", "november", "december"]
+
+
+def _cox_pages(d: pd.Timestamp):
+    slug = f"manheim-used-vehicle-value-index-{_MONTHS[d.month - 1]}-{d.year}-trends/"
+    for sec in ("insights", "market-insights", "insights-hub"):
+        yield f"https://www.coxautoinc.com/{sec}/{slug}"
+
+
+def _cox_xlsx(html: str) -> dict:
+    links = re.findall(r'href="([^"]+\.xlsx?)"', html, flags=re.I)
+    for u in links:
+        if u.startswith("/"):
+            u = "https://www.coxautoinc.com" + u
+        if not u.startswith("https://"):
+            continue
+        try:
+            raw = pd.read_excel(io.BytesIO(get(u, tries=1).content), header=None)
+        except Exception:  # noqa: BLE001
+            continue
+        out = {}
+        for _, row in raw.iterrows():
+            dt = pd.to_datetime(row.iloc[0], errors="coerce")
+            if pd.isna(dt):
+                continue
+            for v in row.iloc[1:]:
+                try:
+                    x = float(v)
+                except (TypeError, ValueError):
+                    continue
+                if 80 <= x <= 300:
+                    out[dt.strftime("%Y-%m")] = round(x, 1)
+                    break
+        if len(out) > 24:
+            return out
+    return {}
+
+
+def manheim(months_back: int = 3) -> dict:
+    """Cox 보고서 페이지에서 월말 지수(예: 'in November was 207.0'). 엑셀 링크가 있으면 전체 이력."""
+    out, errs = {}, []
+    today = pd.Timestamp.today()
+    for back in range(0, months_back + 1):
+        d = today - pd.DateOffset(months=back)
+        for url in _cox_pages(d):
+            try:
+                html = get(url, tries=1).text
+            except Exception as e:  # noqa: BLE001
+                errs.append(str(e)[:50])
+                continue
+            if back <= 1 and len(out) < 24:
+                out.update({k: v for k, v in _cox_xlsx(html).items() if k not in out})
+            txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+            m = re.search(r"Value Index(?: \(MUVVI\))? in " + _MONTHS[d.month - 1].capitalize()
+                          + r"[^.]{0,30}?(?:was|rose to|fell to|declined to|increased to|decreased to) "
+                            r"(\d{3}\.\d)", txt)
+            if m:
+                out[f"{d.year}-{d.month:02d}"] = float(m.group(1))
+                break
+    if not out:
+        raise RuntimeError("맨하임 추출 실패: " + "; ".join(errs[:4]))
+    return out
