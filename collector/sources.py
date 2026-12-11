@@ -274,7 +274,7 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
         for r in rows:
             def f(k):
                 try:
-                    return float(r.get(k))
+                    return float(str(r.get(k)).replace(",", ""))
                 except (TypeError, ValueError):
                     return None
             if f("bidToCoverRatio") is None:
@@ -287,10 +287,10 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
                         if v:
                             return v
                 return None
-            tic = fk("competitive", "accepted", exclude=("non",)) or fk("total", "accepted")
             pd_acc = fk("dealer", "accepted")
             ind = fk("indirect", "accepted")
             dirc = fk("direct", "accepted", exclude=("indirect",))
+            tic = sum(x for x in (pd_acc, ind, dirc) if x) or None  # 경쟁입찰 낙찰액(딜러+간접+직접)
             out.append({
                 "date": str(next((r[k] for k in r if k.lower() == "auctiondate" and r[k]), "")
                             or next((r[k] for k in r if "auction" in k.lower() and "date" in k.lower() and r[k]), ""))[:10],
