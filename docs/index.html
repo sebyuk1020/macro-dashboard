@@ -6,8 +6,7 @@
 <title>매크로 대시보드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-adapter-date-fns/3.0.0/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="vendor/chart-4.4.1.umd.js"></script>
 <style>
 :root{
   color-scheme:light;
@@ -354,7 +353,7 @@ function renderCorp(){
 }
 function renderAuctions(){
   const a=D.auctions||[]; if(!a.length) return "";
-  const recent=a.slice(0,14);
+  const recent=a.filter(x=>x.btc!=null).slice(0,14);
   let h=`<div class="sec-title">미국 국채 입찰 결과 (최근)</div><div class="tbl-wrap"><table><thead><tr><th>입찰일</th><th>만기</th><th>낙찰금리</th><th>응찰률</th><th>해외(간접)</th><th>직접</th><th>딜러 인수</th></tr></thead><tbody>`;
   for(const x of recent) h+=`<tr><td>${esc(x.date)}</td><td>${esc(x.term)}${x.reopen==="Yes"?' <span class="badge">재발행</span>':""}</td><td class="num">${fmt(x.high_yield,3)}%</td><td class="num">${fmt(x.btc,2)}</td><td class="num">${fmt(x.indirect_pct,1)}%</td><td class="num">${fmt(x.direct_pct,1)}%</td><td class="num">${fmt(x.dealer_pct,1)}%</td></tr>`;
   h+=`</tbody></table></div><div class="muted small" style="margin:6px 2px">응찰률↓·딜러 인수 비중↑ = 수요 약화. 테일(입찰 직전 시장금리 대비 낙찰금리 차이)은 유료 데이터라 뉴스로 확인하세요.</div>`;
@@ -416,6 +415,24 @@ function tsData(id, mode, endX){
 }
 const refLine = { id:"refLine", afterDraw(ch,_,o){ const v=ch.options.plugins.refLine?.value; if(v==null) return; const y=ch.scales.y; if(v<y.min||v>y.max) return; const px=y.getPixelForValue(v), ctx=ch.ctx; ctx.save(); ctx.strokeStyle=css("--text-3"); ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ch.chartArea.left,px); ctx.lineTo(ch.chartArea.right,px); ctx.stroke(); ctx.restore(); } };
 const crosshair = { id:"crosshair", afterDraw(ch){ const a=ch.tooltip?.getActiveElements?.(); if(!a||!a.length) return; const x=a[0].element.x, ctx=ch.ctx; ctx.save(); ctx.strokeStyle=css("--text-3"); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x,ch.chartArea.top); ctx.lineTo(x,ch.chartArea.bottom); ctx.stroke(); ctx.restore(); } };
+// 날짜 축(외부 날짜 라이브러리 없이): 범위에 따라 연/분기/월 단위 눈금
+function dateTicks(axis){
+  const mn=axis.min, mx=axis.max, span=mx-mn, Y=365.25*864e5;
+  const step = span>6*Y?24 : span>2.5*Y?12 : span>1.2*Y?6 : span>0.5*Y?3 : 1; // 개월
+  const d=new Date(mn); let y=d.getUTCFullYear(), m=d.getUTCMonth()+1;
+  m=Math.ceil(m/step)*step; if(step>=12){ y+= (d.getUTCMonth()>0||d.getUTCDate()>1)?1:0; m=0; if(step===24&&y%2) y++; }
+  const out=[];
+  for(let i=0;i<200;i++){ const t=Date.UTC(y, m+i*step, 1); if(t>mx) break; if(t>=mn) out.push({value:t}); }
+  axis.ticks=out;
+}
+function dateLabel(v, span){
+  const d=new Date(v), y=d.getUTCFullYear(), m=d.getUTCMonth()+1;
+  if(span>2.5*365.25*864e5 || m===1) return m===1?String(y):`${String(y).slice(2)}.${String(m).padStart(2,"0")}`;
+  return `${String(y).slice(2)}.${String(m).padStart(2,"0")}`;
+}
+function chartFail(cv, msg){
+  const box=cv.parentElement; if(box) box.innerHTML=`<div class="muted small" style="padding:20px;text-align:center">그래프를 그리지 못했습니다: ${esc(msg)}</div>`;
+}
 function baseOpts(unitLabel, ref){
   const grid=css("--grid"), t2=css("--text-2");
   return { responsive:true, maintainAspectRatio:false, animation:false, parsing:false, normalized:true,
@@ -424,7 +441,8 @@ function baseOpts(unitLabel, ref){
       decimation:{enabled:true,algorithm:"lttb",samples:400},
       tooltip:{ backgroundColor:css("--surface"), titleColor:css("--text"), bodyColor:css("--text"), borderColor:css("--border"), borderWidth:1, padding:8, boxWidth:10, boxHeight:3,
         callbacks:{ title:(it)=>new Date(it[0].parsed.x).toLocaleDateString("ko-KR",{timeZone:"UTC"}), label:(it)=>` ${it.dataset.label}: ${fmt(it.parsed.y, it.dataset._dec)} ${unitLabel||""}` } } },
-    scales:{ x:{type:"time",time:{tooltipFormat:"yyyy-MM-dd"},grid:{display:false},ticks:{color:t2,maxTicksLimit:6,maxRotation:0},border:{color:grid}},
+    scales:{ x:{type:"linear",grid:{display:false},border:{color:grid},afterBuildTicks:dateTicks,
+               ticks:{color:t2,maxRotation:0,autoSkip:false,callback:function(v){return dateLabel(v,this.max-this.min);}}},
              y:{grid:{color:grid},ticks:{color:t2,maxTicksLimit:6},border:{display:false}} } };
 }
 function makeChart(cv){
@@ -433,7 +451,10 @@ function makeChart(cv){
   const datasets=ids.map((id,k)=>{ const col=css(SERIES_VARS[k%8]); return {label:META[id].name,data:tsData(id,mode,endX),borderColor:col,backgroundColor:col,borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0,stepped:META[id].freq==="D"&&META[id].cat==="policy"?"before":false,_dec:mode==="raw"?META[id].dec:2}; });
   const unit = mode==="raw" ? META[ids[0]].unit : "";
   const ref = mode==="raw" ? (ids.length===1 ? REFS[ids[0]] : (ids.every(i=>REFS[i]===0)?0:undefined)) : (mode==="index"?100:0);
-  charts.push(new Chart(cv,{type:"line",data:{datasets},options:baseOpts(unit,ref),plugins:[refLine,crosshair]}));
+  const o=baseOpts(unit,ref);
+  const xs=datasets.flatMap(d=>d.data.length?[d.data[0].x]:[]);
+  if(xs.length){ o.scales.x.min=Math.min(...xs); o.scales.x.max=endX; }
+  charts.push(new Chart(cv,{type:"line",data:{datasets},options:o,plugins:[refLine,crosshair]}));
 }
 function makeQuad(cv){
   const key=cv.dataset.quad, c=D.cycle[key]; const tr=c.trail; if(!tr.length) return;
@@ -451,18 +472,25 @@ function makeQuad(cv){
 function makeCorp(cv){
   const c=D.corp; const ks=Object.keys(c);
   const datasets=ks.map((k,i)=>{const e=c[k].capex_q; const col=css(SERIES_VARS[i%8]); return {label:c[k].name,data:e?e.d.map((d,j)=>({x:new Date(d+"T00:00:00Z").getTime(),y:e.v[j]})).filter(p=>p.x>=Date.UTC(2021,0,1)):[],borderColor:col,backgroundColor:col,borderWidth:2,pointRadius:2.5,_dec:1};});
-  charts.push(new Chart(cv,{type:"line",data:{datasets},options:baseOpts("$bn"),plugins:[crosshair]}));
+  const o=baseOpts("$bn"); const all=datasets.flatMap(d=>d.data.map(p=>p.x));
+  if(all.length){ o.scales.x.min=Math.min(...all); o.scales.x.max=Math.max(...all); }
+  charts.push(new Chart(cv,{type:"line",data:{datasets},options:o,plugins:[crosshair]}));
 }
 function makeAuction(cv){
   const f=cv.dataset.auction; const a=D.auctions||[];
-  const mk=(term,k)=>{const col=css(SERIES_VARS[k]); return {label:term,data:a.filter(x=>x.term&&x.term.startsWith(term)&&x[f]!=null).map(x=>({x:new Date(x.date+"T00:00:00Z").getTime(),y:x[f]})).sort((p,q)=>p.x-q.x),borderColor:col,backgroundColor:col,borderWidth:2,pointRadius:3,_dec:2};};
-  const o=baseOpts(f==="btc"?"배":"%"); o.interaction={mode:"nearest",intersect:false}; o.scales.x.time.minUnit="day";
-  charts.push(new Chart(cv,{type:"line",data:{datasets:[mk("10-Year",0),mk("30-Year",1)]},options:o}));
+  const yrs=t=>{const m=/(\d+)-Year(?:\s+(\d+)-Month)?/.exec(t||""); return m?(+m[1])+(m[2]?+m[2]/12:0):0;};
+  const bucket=t=>{const y=yrs(t); return y>=9&&y<=10.01?"10-Year":y>=29&&y<=30.01?"30-Year":"";};
+  const mk=(term,k)=>{const col=css(SERIES_VARS[k]); return {label:term==="10-Year"?"10년(재발행 포함)":"30년(재발행 포함)",data:a.filter(x=>bucket(x.term)===term&&x[f]!=null).map(x=>({x:new Date(x.date+"T00:00:00Z").getTime(),y:x[f]})).sort((p,q)=>p.x-q.x),borderColor:col,backgroundColor:col,borderWidth:2,pointRadius:3,_dec:2};};
+  const o=baseOpts(f==="btc"?"배":"%"); o.interaction={mode:"nearest",intersect:false};
+  const ds=[mk("10-Year",0),mk("30-Year",1)]; const all=ds.flatMap(d=>d.data.map(p=>p.x));
+  if(all.length){ o.scales.x.min=Math.min(...all); o.scales.x.max=Math.max(...all); }
+  charts.push(new Chart(cv,{type:"line",data:{datasets:ds},options:o}));
 }
 function afterRender(){
   // 지연 렌더링
   const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const cv=e.target;
-    try{ if(cv.dataset.ids) makeChart(cv); else if(cv.dataset.quad) makeQuad(cv); else if(cv.dataset.corp) makeCorp(cv); else if(cv.dataset.auction) makeAuction(cv);}catch(err){console.error(err);} }),{rootMargin:"300px"});
+    if(typeof Chart==="undefined"){ chartFail(cv,"그래프 라이브러리를 불러오지 못함(새로고침 해보세요)"); return; }
+    try{ if(cv.dataset.ids) makeChart(cv); else if(cv.dataset.quad) makeQuad(cv); else if(cv.dataset.corp) makeCorp(cv); else if(cv.dataset.auction) makeAuction(cv);}catch(err){console.error(err); chartFail(cv, err.message||String(err));} }),{rootMargin:"300px"});
   document.querySelectorAll("canvas").forEach(c=>io.observe(c));
   document.querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>{ const el=document.getElementById("c_"+tr.dataset.id); if(el){el.scrollIntoView({behavior:"smooth",block:"center"}); el.animate([{outline:"2px solid "+css("--accent")},{outline:"2px solid transparent"}],{duration:1600});} else { activeTab=META[tr.dataset.id].cat; buildTabs(); render(); setTimeout(()=>{const e2=document.getElementById("c_"+tr.dataset.id); e2&&e2.scrollIntoView({block:"center"});},50);} });
   const add=$("#cmpAdd"); if(add) add.onchange=()=>{ if(add.value&&!cmpIds.includes(add.value)&&cmpIds.length<6){cmpIds.push(add.value); store.set("cmpIds",JSON.stringify(cmpIds));} render(); };

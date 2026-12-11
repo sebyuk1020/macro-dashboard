@@ -258,6 +258,49 @@ def treasury_tga_daily() -> pd.Series:
 
 
 def treasury_auctions(days: int = 730) -> list[dict]:
+    """TreasuryDirect(최신 반영 빠름) → 실패 시 Fiscal Data."""
+    try:
+        return _treasurydirect_auctions(days)
+    except Exception as e:  # noqa: BLE001
+        print(f"TreasuryDirect 실패 → Fiscal Data: {str(e)[:80]}", flush=True)
+        return _fiscal_auctions(days)
+
+
+def _treasurydirect_auctions(days: int) -> list[dict]:
+    out = []
+    for typ in ("Note", "Bond"):
+        rows = get("https://www.treasurydirect.gov/TA_WS/securities/auctioned",
+                   params={"format": "json", "type": typ, "days": days}).json()
+        for r in rows:
+            def f(k):
+                try:
+                    return float(r.get(k))
+                except (TypeError, ValueError):
+                    return None
+            if f("bidToCoverRatio") is None:
+                continue
+            tic = f("competitiveAccepted") or f("totalAccepted")
+            pd_acc, ind, dirc = (f("primaryDealerAccepted"), f("indirectBidderAccepted"),
+                                 f("directBidderAccepted"))
+            out.append({
+                "date": (r.get("auctionDate") or "")[:10],
+                "type": r.get("securityType"),
+                "term": r.get("securityTerm"),
+                "reopen": r.get("reopening"),
+                "high_yield": f("highYield"),
+                "btc": f("bidToCoverRatio"),
+                "offering": f("offeringAmount"),
+                "dealer_pct": round(pd_acc / tic * 100, 1) if pd_acc and tic else None,
+                "indirect_pct": round(ind / tic * 100, 1) if ind and tic else None,
+                "direct_pct": round(dirc / tic * 100, 1) if dirc and tic else None,
+                "cusip": r.get("cusip"),
+            })
+    if not out:
+        raise RuntimeError("TreasuryDirect 입찰 데이터 없음")
+    return sorted(out, key=lambda x: x["date"], reverse=True)
+
+
+def _fiscal_auctions(days: int = 730) -> list[dict]:
     url = ("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
            "v1/accounting/od/auctions_query")
     since = (date.today() - timedelta(days=days)).isoformat()
