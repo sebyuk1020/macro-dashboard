@@ -143,6 +143,14 @@ def main():
         except Exception as e:  # noqa: BLE001
             log(f"history {name} 실패: {e}")
 
+    # 0-2) 중국 PPI: Investing.com 발표 이력 누적
+    try:
+        vals = S.investing_history("https://kr.investing.com/economic-calendar/ppi-464")
+        added = update_history("china_ppi", vals)
+        log(f"history china_ppi: 추출 {len(vals)}개, 신규 {added}개")
+    except Exception as e:  # noqa: BLE001
+        log(f"history china_ppi 실패: {e}")
+
     # 1) 야후 일괄
     try:
         S.yf_batch(YAHOO_TICKERS)

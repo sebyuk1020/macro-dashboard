@@ -819,3 +819,32 @@ def manheim(months_back: int = 3) -> dict:
     if not out:
         raise RuntimeError("맨하임 추출 실패: " + "; ".join(errs[:4]))
     return out
+
+
+# ---------------------------------------------------------------- Investing.com 경제지표 발표 이력
+def investing_history(url: str) -> dict:
+    """경제 캘린더 지표 페이지의 발표 이력 표 → {YYYY-MM(기준월): 실제치}."""
+    html = get(url, tries=2, headers={"Accept": "text/html", "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+                                      "Referer": "https://kr.investing.com/economic-calendar/"}).text
+    out = {}
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S):
+        tds = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", td)).strip()
+               for td in re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S)]
+        if len(tds) < 3:
+            continue
+        m = re.search(r"(20\d\d)\D+(\d{1,2})\D+(\d{1,2})\D*\((\d{1,2})월\)", tds[0])
+        if not m:
+            continue
+        rel_y, rel_m, ref_m = int(m.group(1)), int(m.group(2)), int(m.group(4))
+        ref_y = rel_y if ref_m <= rel_m else rel_y - 1
+        val = None
+        for td in tds[1:]:
+            mv = re.fullmatch(r"(-?\d+(?:\.\d+)?)%", td.replace(" ", ""))
+            if mv:
+                val = float(mv.group(1))
+                break
+        if val is not None:
+            out[f"{ref_y}-{ref_m:02d}"] = val
+    if not out:
+        raise RuntimeError("Investing 표 추출 실패")
+    return out

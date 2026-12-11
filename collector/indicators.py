@@ -334,10 +334,9 @@ INDICATORS = [
       fred("CUSR0000SETA02"), tf="yoy", dec=1, proxy="맨하임 지수 보조"),
     I("imp_china", "미국 수입물가(중국산)", "macro", "무역 물가", "% YoY", "M", "FRED(BLS)",
       fred("CHNTOT"), tf="yoy", dec=1),
-    I("china_ppi", "중국 생산자물가(PPI)", "macro", "무역 물가", "% YoY", "M", "중국 국가통계국",
-      first_ok(S.nbs_ppi, lambda: S.ecos("902Y007", "M", item_name="중국").pipe(_yoy_if_index),
-               fred("CHNPIEATI01GYM")), dec=1,
-      desc="무료 자동 수집 경로가 막혀 2022년 12월에서 멈춤(국가통계국은 해외 서버 차단). 비율 지표도 같은 시점까지만 계산"),
+    I("china_ppi", "중국 생산자물가(PPI)", "macro", "무역 물가", "% YoY", "M", "Investing.com·OECD",
+      lambda: _china_ppi(), dec=1,
+      desc="2023년 이후는 Investing.com 발표치를 매월 누적, 2022년까지는 OECD 자료. 일부 기간 빈칸 가능"),
     I("imp_ppi_ratio", "미국 수입물가(중국산) ÷ 중국 PPI", "macro", "무역 물가", "% YoY", "M", "계산",
       deps=["imp_china", "china_ppi"], calc=yoy_ratio("imp_china", "china_ppi"), risk=+1, dec=1,
       desc="+면 중국 출고가보다 미국 도착가가 더 오름 = 관세 등 비용을 미국이 부담"),
@@ -444,6 +443,24 @@ CB_FEEDS = {
     "BOJ": [("news", "Bank of Japan monetary policy meeting decision Ueda")],
     "한국은행": [("news_ko", "한국은행 금융통화위원회 기준금리 결정")],
 }
+
+
+def _china_ppi() -> pd.Series:
+    parts = []
+    try:
+        parts.append(_history("china_ppi"))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        old = S.fred("CHNPIEATI01GYM")
+        old.index = old.index + pd.offsets.MonthEnd(0)
+        parts.append(old)
+    except Exception:  # noqa: BLE001
+        pass
+    if not parts:
+        raise RuntimeError("중국 PPI 자료 없음")
+    s = pd.concat(parts)
+    return s[~s.index.duplicated(keep="first")].sort_index()
 
 
 def _yoy_if_index(s: pd.Series) -> pd.Series:
