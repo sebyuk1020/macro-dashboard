@@ -329,8 +329,8 @@ INDICATORS = [
       fred("CUSR0000SETA02"), tf="yoy", dec=1, proxy="맨하임 지수 보조"),
     I("imp_china", "미국 수입물가(중국산)", "macro", "무역 물가", "% YoY", "M", "FRED(BLS)",
       fred("CHNTOT"), tf="yoy", dec=1),
-    I("china_ppi", "중국 생산자물가(PPI)", "macro", "무역 물가", "% YoY", "M", "FRED(OECD)",
-      fred("CHNPIEATI01GYM"), dec=1),
+    I("china_ppi", "중국 생산자물가(PPI)", "macro", "무역 물가", "% YoY", "M", "한국은행 ECOS(국제통계)",
+      first_ok(lambda: _yoy_if_index(S.ecos_find(["생산자물가"], "중국")), fred("CHNPIEATI01GYM")), dec=1),
     I("imp_ppi_ratio", "미국 수입물가(중국산) ÷ 중국 PPI", "macro", "무역 물가", "% YoY", "M", "계산",
       deps=["imp_china", "china_ppi"], calc=yoy_ratio("imp_china", "china_ppi"), risk=+1, dec=1,
       desc="+면 중국 출고가보다 미국 도착가가 더 오름 = 관세 등 비용을 미국이 부담"),
@@ -437,6 +437,14 @@ CB_FEEDS = {
     "BOJ": [("news", "Bank of Japan monetary policy meeting decision Ueda")],
     "한국은행": [("news_ko", "한국은행 금융통화위원회 기준금리 결정")],
 }
+
+
+def _yoy_if_index(s: pd.Series) -> pd.Series:
+    """지수(대략 50 이상)면 전년비로 바꾸고, 이미 증감률이면 그대로."""
+    s = s.dropna()
+    if s.abs().median() > 40:
+        return (s.pct_change(12) * 100).dropna()
+    return s
 
 
 def _history(name):

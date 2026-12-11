@@ -698,3 +698,27 @@ def ism_report() -> dict:
     if not out["ism"] and not out["ism_prices"]:
         raise RuntimeError("ISM 페이지 추출 실패: " + "; ".join(errs))
     return out
+
+
+def ecos_find(table_words: list[str], item_word: str, cycle: str = "M") -> pd.Series:
+    """ECOS 통계표 이름에 table_words가 모두 들어가고 항목 이름에 item_word가 있는 시리즈를 찾는다."""
+    if not ECOS_KEY:
+        raise RuntimeError("ECOS_API_KEY 없음")
+    js = get(f"https://ecos.bok.or.kr/api/StatisticTableList/{ECOS_KEY}/json/kr/1/10000").json()
+    rows = js.get("StatisticTableList", {}).get("row", [])
+    cands = [r for r in rows if r.get("SRCH_YN") == "Y"
+             and all(w in r.get("STAT_NAME", "") for w in table_words)]
+    tried = []
+    for r in cands:
+        stat = r["STAT_CODE"]
+        for it in _ecos_items(stat):
+            if item_word in it.get("ITEM_NAME", "") and it.get("CYCLE") == cycle:
+                tried.append(f"{stat}:{r['STAT_NAME']}/{it['ITEM_NAME']}")
+                try:
+                    s = ecos(stat, cycle, it["ITEM_CODE"])
+                    if len(s) > 12 and s.index[-1] > pd.Timestamp.today() - pd.Timedelta(days=150):
+                        print(f"ECOS 검색 사용: {tried[-1]}", flush=True)
+                        return s
+                except Exception:  # noqa: BLE001
+                    pass
+    raise RuntimeError(f"ECOS 검색 실패 {table_words}/{item_word}: 후보 {[c['STAT_NAME'] for c in cands][:5]} 시도 {tried[:5]}")
