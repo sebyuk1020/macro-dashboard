@@ -57,6 +57,7 @@ def first_ok(*fns):
                     return s
             except Exception as e:  # noqa: BLE001
                 errs.append(str(e)[:80])
+                print(f"    (대체 경로로 넘어감) {str(e)[:400]}", flush=True)
         raise RuntimeError(" / ".join(errs))
     return run
 

@@ -716,9 +716,10 @@ def ecos_find(table_words: list[str], item_word: str, cycle: str = "M") -> pd.Se
                 tried.append(f"{stat}:{r['STAT_NAME']}/{it['ITEM_NAME']}")
                 try:
                     s = ecos(stat, cycle, it["ITEM_CODE"])
-                    if len(s) > 12 and s.index[-1] > pd.Timestamp.today() - pd.Timedelta(days=150):
+                    tried[-1] += f" (n={len(s)}, 최신 {s.index[-1].date() if len(s) else '-'})"
+                    if len(s) > 12 and s.index[-1] > pd.Timestamp.today() - pd.Timedelta(days=200):
                         print(f"ECOS 검색 사용: {tried[-1]}", flush=True)
                         return s
-                except Exception:  # noqa: BLE001
-                    pass
-    raise RuntimeError(f"ECOS 검색 실패 {table_words}/{item_word}: 후보 {[c['STAT_NAME'] for c in cands][:5]} 시도 {tried[:5]}")
+                except Exception as e:  # noqa: BLE001
+                    tried[-1] += f" (오류 {str(e)[:60]})"
+    raise RuntimeError(f"ECOS 검색 실패 {table_words}/{item_word}: 후보 {[(c['STAT_CODE'], c['STAT_NAME']) for c in cands][:12]} 시도 {tried[:8]}")
