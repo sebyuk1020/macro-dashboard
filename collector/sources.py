@@ -306,7 +306,7 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
                 "cusip": r.get("cusip"),
             })
     if out and out[0]["dealer_pct"] is None:
-        print(f"TreasuryDirect 필드: {[k for k in rows[0].keys() if 'ccept' in k]}", flush=True)
+        print(f"TreasuryDirect 필드: { {k: rows[0][k] for k in rows[0] if 'ccept' in k or 'otal' in k} }", flush=True)
     if not out or not out[0]["date"]:
         raise RuntimeError(f"TreasuryDirect 입찰 데이터 형식 이상: {list(rows[0].keys())[:30] if rows else '빈 응답'}")
     return sorted(out, key=lambda x: x["date"], reverse=True)
