@@ -103,7 +103,11 @@ def weekly_net_liq(d):
 def yoy_ratio(a, b):
     """(1+a)/(1+b)-1 : 두 지수 비율의 전년비"""
     def f(d):
-        x = pd.concat([d[a], d[b]], axis=1).dropna()
+        def mon(s):  # 월초/월말 표기 차이를 없애기 위해 월말로 통일
+            s = s.copy()
+            s.index = s.index + pd.offsets.MonthEnd(0)
+            return s[~s.index.duplicated(keep="last")]
+        x = pd.concat([mon(d[a]), mon(d[b])], axis=1).dropna()
         return ((1 + x.iloc[:, 0] / 100) / (1 + x.iloc[:, 1] / 100) - 1) * 100
     return f
 
@@ -333,7 +337,7 @@ INDICATORS = [
     I("china_ppi", "중국 생산자물가(PPI)", "macro", "무역 물가", "% YoY", "M", "중국 국가통계국",
       first_ok(S.nbs_ppi, lambda: S.ecos("902Y007", "M", item_name="중국").pipe(_yoy_if_index),
                fred("CHNPIEATI01GYM")), dec=1,
-      desc="중국 국가통계국 자료. 막히면 OECD 자료(2022년까지)로 대체"),
+      desc="무료 자동 수집 경로가 막혀 2022년 12월에서 멈춤(국가통계국은 해외 서버 차단). 비율 지표도 같은 시점까지만 계산"),
     I("imp_ppi_ratio", "미국 수입물가(중국산) ÷ 중국 PPI", "macro", "무역 물가", "% YoY", "M", "계산",
       deps=["imp_china", "china_ppi"], calc=yoy_ratio("imp_china", "china_ppi"), risk=+1, dec=1,
       desc="+면 중국 출고가보다 미국 도착가가 더 오름 = 관세 등 비용을 미국이 부담"),
