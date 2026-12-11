@@ -263,7 +263,7 @@ INDICATORS = [
       desc="주가 변동성은 CDS와 강하게 동행(머튼 모형)"),
 
     # ================================================================ 레버리지·위험선호
-    I("margin_debt", "FINRA 마진부채", "risk", "FINRA 레버리지", "$bn", "M", "FINRA",
+    I("margin_debt", "FINRA 마진부채", "risk", "FINRA 레버리지", "$bn", "M", "FINRA(월 1회 수동 갱신)",
       first_ok(lambda: S.finra_margin()["debit"]), risk=+1, dec=0, desc="신용거래 잔고(증권 담보 대출)"),
     I("z1_margin", "증권사 고객 마진대출(연준 Z.1)", "risk", "FINRA 레버리지", "$bn", "Q", "FRED(연준 Z.1)",
       lambda: S.fred("BOGZ1FL663067003Q") / 1000, risk=+1, dec=0, proxy="FINRA 마진부채 보조",

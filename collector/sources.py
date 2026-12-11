@@ -407,7 +407,13 @@ def finra_margin() -> pd.DataFrame:
         try:
             return _finra_html()
         except Exception as e2:  # noqa: BLE001
-            raise RuntimeError(f"FINRA 엑셀: {e1} / 웹표: {e2}")
+            # FINRA는 GitHub 서버 접속을 막는다 → 수동 파일(manual/finra_margin.csv, 백만달러)
+            df = pd.read_csv("manual/finra_margin.csv")
+            out = pd.DataFrame({"debit": df["debit"], "cash": df["cash_credit"],
+                                "margin_credit": df["margin_credit"]}) / 1000.0
+            out.index = pd.to_datetime(df["month"] + "-01") + pd.offsets.MonthEnd(0)
+            print(f"FINRA 자동 수집 실패({str(e1)[:40]} / {str(e2)[:40]}) → 수동 파일 사용", flush=True)
+            return out.sort_index()
 
 
 def _finra_html() -> pd.DataFrame:
