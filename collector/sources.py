@@ -287,9 +287,9 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
                         if v:
                             return v
                 return None
-            pd_acc = fk("dealer", "accepted")
-            ind = fk("indirect", "accepted")
-            dirc = fk("direct", "accepted", exclude=("indirect",))
+            pd_acc = f("primaryDealersCompetitiveParAwarded") or fk("dealer", "accepted")
+            ind = f("indirectBiddersCompetitiveParAwarded") or fk("indirect", "accepted")
+            dirc = f("directBiddersCompetitiveParAwarded") or fk("direct", "accepted", exclude=("indirect",))
             tic = sum(x for x in (pd_acc, ind, dirc) if x) or None  # 경쟁입찰 낙찰액(딜러+간접+직접)
             out.append({
                 "date": str(next((r[k] for k in r if k.lower() == "auctiondate" and r[k]), "")
@@ -305,8 +305,6 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
                 "direct_pct": round(dirc / tic * 100, 1) if dirc and tic else None,
                 "cusip": r.get("cusip"),
             })
-    if out and out[0]["dealer_pct"] is None:
-        print(f"TreasuryDirect 필드: { {k: rows[0][k] for k in rows[0] if any(w in k.lower() for w in ('dealer','direct','competitiveaccepted'))} }", flush=True)
     if not out or not out[0]["date"]:
         raise RuntimeError(f"TreasuryDirect 입찰 데이터 형식 이상: {list(rows[0].keys())[:30] if rows else '빈 응답'}")
     return sorted(out, key=lambda x: x["date"], reverse=True)
