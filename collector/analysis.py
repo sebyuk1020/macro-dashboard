@@ -330,7 +330,7 @@ def commentary(rows: dict, cyc: dict) -> dict:
         c["macro"].append(f"실질 소매판매 {r('real_retail')['last']:+.1f}% vs 소매재고 {r('retail_inv')['last']:+.1f}% (전년비).")
     if r("imp_ppi_ratio"):
         c["macro"].append(f"중국산 수입물가 ÷ 중국 PPI 전년비 {r('imp_ppi_ratio')['last']:+.1f}% "
-                          f"→ {'미국 측 비용 부담 증가' if r('imp_ppi_ratio')['last'] > 0 else '중국 수출가격 하락이 전가'}.")
+                          f"→ {'중국 생산비보다 미국 수입가격이 더 올라 미국 측 물가 부담 확대' if r('imp_ppi_ratio')['last'] > 0 else '중국 생산비 상승이 미국 수입가격에 덜 전가됨(중국 수출업체가 일부 흡수)'}.")
 
     # 환율·원자재
     if r("usdkrw"):
