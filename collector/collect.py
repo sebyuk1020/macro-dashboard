@@ -123,6 +123,11 @@ def main():
     ):
         try:
             vals = S.headline_values(q, pat)
+            if name in ("ism", "ism_prices"):
+                try:
+                    vals.update(S.ism_report()[name])
+                except Exception as e:  # noqa: BLE001
+                    log(f"ISM 사이트 실패: {e}")
             added = update_history(name, vals)
             log(f"history {name}: 추출 {len(vals)}개, 신규 {added}개")
         except Exception as e:  # noqa: BLE001

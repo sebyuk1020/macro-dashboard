@@ -664,3 +664,37 @@ def headline_values(query: str, pattern: str, days: int = 400) -> dict:
                 continue
         out.setdefault(key, val)
     return out
+
+
+# ---------------------------------------------------------------- ISM 보고서 페이지
+def ism_report() -> dict:
+    """ismworld.org 월별 보고서에서 PMI와 지불가격(Prices) 지수 추출. 최근 3개월 시도."""
+    out = {"ism": {}, "ism_prices": {}}
+    months = ["january", "february", "march", "april", "may", "june", "july", "august",
+              "september", "october", "november", "december"]
+    today = pd.Timestamp.today()
+    errs = []
+    for back in range(1, 4):
+        d = today - pd.DateOffset(months=back)
+        url = ("https://www.ismworld.org/supply-management-news-and-reports/reports/"
+               f"ism-report-on-business/pmi/{months[d.month - 1]}/")
+        try:
+            txt = re.sub(r"<[^>]+>", " ", get(url, tries=2).text)
+            txt = re.sub(r"\s+", " ", txt)
+        except Exception as e:  # noqa: BLE001
+            errs.append(str(e)[:60])
+            continue
+        my = re.search(r"(January|February|March|April|May|June|July|August|September|October|"
+                       r"November|December) (20\d\d) ISM", txt)
+        if not my:
+            continue
+        key = f"{my.group(2)}-{months.index(my.group(1).lower()) + 1:02d}"
+        m1 = re.search(r"Manufacturing PMI®? (?:registered|at) (\d{2}\.\d) percent", txt)
+        m2 = re.search(r"Prices Index registered (\d{2}\.\d) percent", txt)
+        if m1:
+            out["ism"][key] = float(m1.group(1))
+        if m2:
+            out["ism_prices"][key] = float(m2.group(1))
+    if not out["ism"] and not out["ism_prices"]:
+        raise RuntimeError("ISM 페이지 추출 실패: " + "; ".join(errs))
+    return out
