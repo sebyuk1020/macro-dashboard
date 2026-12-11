@@ -279,9 +279,18 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
                     return None
             if f("bidToCoverRatio") is None:
                 continue
-            tic = f("competitiveAccepted") or f("totalAccepted")
-            pd_acc, ind, dirc = (f("primaryDealerAccepted"), f("indirectBidderAccepted"),
-                                 f("directBidderAccepted"))
+            def fk(*words, exclude=()):
+                for k in r:
+                    kl = k.lower()
+                    if all(w in kl for w in words) and not any(x in kl for x in exclude):
+                        v = f(k)
+                        if v:
+                            return v
+                return None
+            tic = fk("competitive", "accepted", exclude=("non",)) or fk("total", "accepted")
+            pd_acc = fk("dealer", "accepted")
+            ind = fk("indirect", "accepted")
+            dirc = fk("direct", "accepted", exclude=("indirect",))
             out.append({
                 "date": str(next((r[k] for k in r if k.lower() == "auctiondate" and r[k]), "")
                             or next((r[k] for k in r if "auction" in k.lower() and "date" in k.lower() and r[k]), ""))[:10],
@@ -296,6 +305,8 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
                 "direct_pct": round(dirc / tic * 100, 1) if dirc and tic else None,
                 "cusip": r.get("cusip"),
             })
+    if out and out[0]["dealer_pct"] is None:
+        print(f"TreasuryDirect 필드: {[k for k in rows[0].keys() if 'ccept' in k]}", flush=True)
     if not out or not out[0]["date"]:
         raise RuntimeError(f"TreasuryDirect 입찰 데이터 형식 이상: {list(rows[0].keys())[:30] if rows else '빈 응답'}")
     return sorted(out, key=lambda x: x["date"], reverse=True)
