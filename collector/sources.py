@@ -283,7 +283,8 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
             pd_acc, ind, dirc = (f("primaryDealerAccepted"), f("indirectBidderAccepted"),
                                  f("directBidderAccepted"))
             out.append({
-                "date": (r.get("auctionDate") or "")[:10],
+                "date": str(next((r[k] for k in r if k.lower() == "auctiondate" and r[k]), "")
+                            or next((r[k] for k in r if "auction" in k.lower() and "date" in k.lower() and r[k]), ""))[:10],
                 "type": r.get("securityType"),
                 "term": r.get("securityTerm"),
                 "reopen": r.get("reopening"),
@@ -295,8 +296,8 @@ def _treasurydirect_auctions(days: int) -> list[dict]:
                 "direct_pct": round(dirc / tic * 100, 1) if dirc and tic else None,
                 "cusip": r.get("cusip"),
             })
-    if not out:
-        raise RuntimeError("TreasuryDirect 입찰 데이터 없음")
+    if not out or not out[0]["date"]:
+        raise RuntimeError(f"TreasuryDirect 입찰 데이터 형식 이상: {list(rows[0].keys())[:30] if rows else '빈 응답'}")
     return sorted(out, key=lambda x: x["date"], reverse=True)
 
 
