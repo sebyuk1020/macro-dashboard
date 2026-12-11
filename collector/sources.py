@@ -400,7 +400,10 @@ def bundesbank(flow: str, key: str) -> pd.Series:
 @functools.lru_cache(maxsize=None)
 def finra_margin() -> pd.DataFrame:
     url = "https://www.finra.org/sites/default/files/2021-03/margin-statistics.xlsx"
-    content = get(url).content
+    hdr = {"Accept": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*;q=0.8",
+           "Accept-Language": "en-US,en;q=0.9",
+           "Referer": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics"}
+    content = get(url, headers=hdr, tries=2).content
     raw = pd.read_excel(io.BytesIO(content), header=None)
     hi = next(i for i in range(15) if raw.iloc[i].astype(str).str.contains("Debit", case=False).any())
     df = pd.read_excel(io.BytesIO(content), header=hi)
@@ -503,7 +506,10 @@ def _quarterly_flow(entries) -> pd.Series:
                 if 80 <= d <= 100:
                     q[r.end] = r.val - prev.val
             prev = r
+    if not q:
+        return pd.Series(dtype=float)
     s = pd.Series(q).sort_index()
+    s.index = pd.to_datetime(s.index)
     return s[s.index >= "2019-01-01"] / 1e9
 
 
@@ -513,6 +519,8 @@ def _instant(entries) -> pd.Series:
         if "start" in e:
             continue
         rows[pd.Timestamp(e["end"])] = float(e["val"])
+    if not rows:
+        return pd.Series(dtype=float)
     s = pd.Series(rows).sort_index()
     return s[s.index >= "2019-01-01"] / 1e9
 

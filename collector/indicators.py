@@ -213,7 +213,8 @@ INDICATORS = [
     I("us_jp_10y", "미·일 10년물 금리차", "rates", "일본", "%p", "D", "계산",
       deps=["ust10y", "jgb10y"], calc=align_diff("ust10y", "jgb10y")),
     I("de10y", "독일 10년물", "rates", "유럽", "%", "D", "Stooq/FRED",
-      first_ok(lambda: S.stooq("10dey.b"), fred("IRLTLT01DEM156N"))),
+      first_ok(lambda: S.bundesbank("BBSIS", "D.I.ZAR.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A"),
+               lambda: S.stooq("10dey.b"), fred("IRLTLT01DEM156N"))),
     I("fr10y", "프랑스 10년물", "rates", "유럽", "%", "D", "Stooq/FRED",
       first_ok(lambda: S.stooq("10fry.b"), fred("IRLTLT01FRM156N")), risk=+1),
     I("it10y", "이탈리아 10년물", "rates", "유럽", "%", "D", "Stooq/FRED",
@@ -263,7 +264,10 @@ INDICATORS = [
 
     # ================================================================ 레버리지·위험선호
     I("margin_debt", "FINRA 마진부채", "risk", "FINRA 레버리지", "$bn", "M", "FINRA",
-      lambda: S.finra_margin()["debit"], risk=+1, dec=0, desc="신용거래 잔고(증권 담보 대출)"),
+      first_ok(lambda: S.finra_margin()["debit"]), risk=+1, dec=0, desc="신용거래 잔고(증권 담보 대출)"),
+    I("z1_margin", "증권사 고객 마진대출(연준 Z.1)", "risk", "FINRA 레버리지", "$bn", "Q", "FRED(연준 Z.1)",
+      lambda: S.fred("BOGZ1FL663067003Q") / 1000, risk=+1, dec=0, proxy="FINRA 마진부채 보조",
+      desc="FINRA 자료가 막힐 때를 대비한 분기 자료(증권사의 고객 신용대출)"),
     I("finra_cash", "FINRA 현금계좌 대기자금", "risk", "FINRA 레버리지", "$bn", "M", "FINRA",
       lambda: S.finra_margin()["cash"], dec=0, desc="현금계좌의 여유 현금(Free credit, cash)"),
     I("finra_margin_cr", "FINRA 마진계좌 대기자금", "risk", "FINRA 레버리지", "$bn", "M", "FINRA",
