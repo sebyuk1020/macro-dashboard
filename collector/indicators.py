@@ -33,10 +33,10 @@ CATEGORIES = [
 
 
 def I(id, name, cat, sub, unit, freq, src, fetch=None, deps=None, calc=None, tf=None,
-      risk=0, desc="", proxy=None, dec=2):
+      risk=0, desc="", proxy=None, dec=2, chg=None):
     return dict(id=id, name=name, cat=cat, sub=sub, unit=unit, freq=freq, src=src,
                 fetch=fetch, deps=deps or [], calc=calc, tf=tf, risk=risk, desc=desc,
-                proxy=proxy, dec=dec)
+                proxy=proxy, dec=dec, chg=chg)
 
 
 def fred(sid, **kw):
@@ -90,6 +90,10 @@ def spread(a, b, mult=1.0):
 def align_diff(a, b, mult=1.0):
     def f(d):
         x = pd.concat([d[a], d[b]], axis=1).ffill().dropna()
+        # 한쪽만 먼저 갱신된 날(예: 금리 인상 직후 IORB만 새 값)을 계산하면 가짜 급변이 생기므로
+        # 두 시리즈가 모두 존재하는 마지막 날짜까지만 쓴다
+        end = min(d[a].dropna().index.max(), d[b].dropna().index.max())
+        x = x[x.index <= end]
         return (x.iloc[:, 0] - x.iloc[:, 1]) * mult
     return f
 
@@ -155,14 +159,15 @@ INDICATORS = [
       desc="한국 − 미국. 마이너스가 클수록 원화 약세·자본유출 압력"),
 
     # ================================================================ 유동성·단기자금
-    I("reserves", "은행 지급준비금", "liquidity", "연준 유동성", "$bn", "W", "FRED", fred("WRESBAL"),
+    I("reserves", "은행 지급준비금", "liquidity", "연준 유동성", "$bn", "W", "FRED",
+      lambda: S.fred("WRESBAL") / 1000,
       risk=-1, desc="은행이 연준에 예치한 지준. 줄면 단기자금시장 긴장"),
     I("tga", "TGA(재무부 일반계정)", "liquidity", "연준 유동성", "$bn", "W", "FRED",
       lambda: S.fred("WTREGEN") / 1000, risk=+1,
       desc="재무부 현금. 늘면 시중 유동성을 흡수"),
     I("tga_daily", "TGA 일간", "liquidity", "연준 유동성", "$bn", "D", "미 재무부", S.treasury_tga_daily,
       risk=+1, desc="재무부 일일 현금잔고(DTS)"),
-    I("rrp", "역레포(ON RRP) 잔고", "liquidity", "연준 유동성", "$bn", "D", "FRED", fred("RRPONTSYD"),
+    I("rrp", "역레포(ON RRP) 잔고", "liquidity", "연준 유동성", "$bn", "D", "FRED", fred("RRPONTSYD"), chg="diff",
       desc="MMF 등이 연준에 맡긴 초과 현금. 바닥이면 완충재 소진"),
     I("walcl", "연준 총자산", "liquidity", "연준 유동성", "$bn", "W", "FRED",
       lambda: S.fred("WALCL") / 1000, desc="연준 대차대조표 규모(QT 진행 상황)"),

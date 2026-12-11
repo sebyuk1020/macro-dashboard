@@ -529,10 +529,11 @@ function digest(){
   L.push("\n[경기순환 판단(규칙 기반)]"); L.push(JSON.stringify(D.cycle));
   L.push("\n[자동 해석]"); for(const [k,v] of Object.entries(D.commentary||{})) if(v.length) L.push(`- ${k}: ${v.join(" ")}`);
   for(const [cat,label] of D.categories){
-    L.push(`\n[${label}] 지표|최근값|단위|기준일|1개월|3개월|1년|3년백분위|신호`);
+    L.push(`\n[${label}] 지표|최근값|단위|기준일|1개월 변화|3개월 변화|1년 변화|3년백분위|신호  (변화: 끝에 %가 붙으면 변화율, 없으면 단위 그대로의 차이)`);
     for(const m of D.meta.filter(m=>m.cat===cat)){ const r=D.rows[m.id]; if(!r) continue;
       const f=v=>v==null?"-":(+v).toFixed(2);
-      L.push(`${m.name}${m.proxy?`(대용:${m.proxy})`:""}|${f(r.last)}|${m.unit}|${r.date}|${f(r.m1)}|${f(r.m3)}|${f(r.y1)}|${r.pct3y==null?"-":Math.round(r.pct3y)}|${r.signal}`); }
+      const c=v=>v==null?"-":((v>0?"+":"")+(+v).toFixed(2)+(r.mode==="pct"?"%":""));
+      L.push(`${m.name}${m.proxy?`(대용:${m.proxy})`:""}|${f(r.last)}|${m.unit}|${r.date}|${c(r.m1)}|${c(r.m3)}|${c(r.y1)}|${r.pct3y==null?"-":Math.round(r.pct3y)}|${r.signal}`); }
   }
   if((D.auctions||[]).length){ L.push("\n[국채 입찰 최근 8건] 일자|만기|낙찰금리|응찰률|간접%|딜러%"); D.auctions.slice(0,8).forEach(a=>L.push(`${a.date}|${a.term}|${a.high_yield}|${a.btc}|${a.indirect_pct}|${a.dealer_pct}`)); }
   if(D.corp){ L.push("\n[AI 기업 CAPEX/부채 $bn] 기업|CAPEX 4분기합|전년|장기부채|1년전"); for(const [k,e] of Object.entries(D.corp)) L.push(`${e.name}|${e.capex_ttm??"-"}|${e.capex_ttm_prev??"-"}|${e.debt_last??"-"}|${e.debt_yago??"-"}`); }

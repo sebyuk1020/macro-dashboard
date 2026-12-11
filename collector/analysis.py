@@ -23,7 +23,7 @@ def summarize(meta: dict, s: pd.Series) -> dict:
         return {}
     last_d = s.index[-1]
     last = float(s.iloc[-1])
-    mode = "diff" if meta["unit"] in DIFF_UNITS else "pct"
+    mode = "diff" if (meta["unit"] in DIFF_UNITS or meta.get("chg") == "diff") else "pct"
     out = {"last": last, "date": last_d.strftime("%Y-%m-%d"), "mode": mode}
     for key, days in (("w1", 7), ("m1", 30), ("m3", 91), ("y1", 365)):
         if meta["freq"] in ("M", "Q") and key == "w1":
