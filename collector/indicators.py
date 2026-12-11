@@ -387,19 +387,23 @@ BIGTECH = [("MSFT", "Microsoft"), ("GOOGL", "Alphabet"), ("AMZN", "Amazon"),
 NEOCLOUD = [("CRWV", "CoreWeave"), ("NBIS", "Nebius"), ("IREN", "IREN"),
             ("APLD", "Applied Digital")]  # Crusoe는 비상장 → 뉴스로만 추적
 
+_AI_DD, _AI_VOL = [], []
 for tk, nm in BIGTECH + NEOCLOUD:
     grp = "빅테크" if (tk, nm) in BIGTECH else "네오클라우드"
     k = tk.lower()
     HIDDEN.append(I(f"px_{k}", f"{nm} 주가", "ai", "_", "$", "D", "Yahoo", yh(tk)))
-    INDICATORS.append(I(f"dd_{k}", f"{nm} 고점대비 낙폭", "ai", f"{grp}: 주가 낙폭(1년 고점 대비)", "%",
+    _AI_DD.append(I(f"dd_{k}", f"{nm} 고점대비 낙폭", "ai", f"{grp}: 주가 낙폭(1년 고점 대비)", "%",
                         "D", "Yahoo 계산", deps=[f"px_{k}"],
                         calc=(lambda kk: lambda d: drawdown(d[f"px_{kk}"]))(k), risk=-1, dec=1,
                         proxy=f"{nm} 5Y CDS"))
-    INDICATORS.append(I(f"vol_{k}", f"{nm} 변동성(21일)", "ai", f"{grp}: 주가 변동성", "%",
+    _AI_VOL.append(I(f"vol_{k}", f"{nm} 변동성(21일)", "ai", f"{grp}: 주가 변동성", "%",
                         "D", "Yahoo 계산", deps=[f"px_{k}"],
                         calc=(lambda kk: lambda d: realized_vol(d[f"px_{kk}"]))(k), risk=+1, dec=1,
                         proxy=f"{nm} 회사채 OAS",
                         desc="주식 변동성 상승은 신용 스프레드 확대와 동행"))
+
+# 같은 묶음끼리 모이도록: 빅테크 낙폭 → 네오클라우드 낙폭 → 빅테크 변동성 → 네오클라우드 변동성
+INDICATORS += sorted(_AI_DD, key=lambda m: not m["sub"].startswith("빅테크")) + sorted(_AI_VOL, key=lambda m: not m["sub"].startswith("빅테크"))
 
 AI_COMPANIES = BIGTECH + NEOCLOUD
 

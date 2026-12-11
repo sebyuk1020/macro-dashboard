@@ -401,6 +401,34 @@ def bundesbank(flow: str, key: str) -> pd.Series:
 # ---------------------------------------------------------------- FINRA 마진 통계
 @functools.lru_cache(maxsize=None)
 def finra_margin() -> pd.DataFrame:
+    try:
+        return _finra_xlsx()
+    except Exception as e1:  # noqa: BLE001
+        try:
+            return _finra_html()
+        except Exception as e2:  # noqa: BLE001
+            raise RuntimeError(f"FINRA 엑셀: {e1} / 웹표: {e2}")
+
+
+def _finra_html() -> pd.DataFrame:
+    url = "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics"
+    r = get(url, headers={"Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9"}, tries=2)
+    tables = pd.read_html(io.StringIO(r.text))
+    t = next(t for t in tables if any("debit" in str(c).lower() for c in t.columns))
+    cols = list(t.columns)
+    debit = next(c for c in cols if "debit" in str(c).lower())
+    cash = next(c for c in cols if "cash" in str(c).lower())
+    marg = next(c for c in cols if "credit" in str(c).lower() and "margin" in str(c).lower())
+    num = lambda x: pd.to_numeric(t[x].astype(str).str.replace(",", "").str.replace("$", ""), errors="coerce")
+    out = pd.DataFrame({"debit": num(debit), "cash": num(cash), "margin_credit": num(marg)})
+    out.index = pd.to_datetime(t[cols[0]].astype(str), format="%b-%y", errors="coerce") + pd.offsets.MonthEnd(0)
+    out = out[out.index.notna()].sort_index() / 1000.0
+    if out.empty:
+        raise RuntimeError("표 파싱 실패")
+    return out
+
+
+def _finra_xlsx() -> pd.DataFrame:
     url = "https://www.finra.org/sites/default/files/2021-03/margin-statistics.xlsx"
     hdr = {"Accept": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*;q=0.8",
            "Accept-Language": "en-US,en;q=0.9",
