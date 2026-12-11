@@ -9,9 +9,12 @@ import pandas as pd
 DIFF_UNITS = {"%", "%p", "bp", "% YoY", "pt"}
 
 
-def _at(s: pd.Series, when: pd.Timestamp):
+def _at(s: pd.Series, when: pd.Timestamp, max_gap_days: int = 120):
+    """when 시점(또는 그 직전) 값. 자료가 비어 있는 구간이면 None."""
     x = s[s.index <= when]
-    return None if x.empty else float(x.iloc[-1])
+    if x.empty or (when - x.index[-1]).days > max_gap_days:
+        return None
+    return float(x.iloc[-1])
 
 
 def summarize(meta: dict, s: pd.Series) -> dict:
@@ -27,7 +30,8 @@ def summarize(meta: dict, s: pd.Series) -> dict:
             out[key] = None
             continue
         if meta["freq"] in ("M", "Q") and key == "m1":
-            prev = float(s.iloc[-2]) if len(s) > 1 else None
+            ok = len(s) > 1 and (s.index[-1] - s.index[-2]).days <= (100 if meta["freq"] == "Q" else 45)
+            prev = float(s.iloc[-2]) if ok else None
         else:
             prev = _at(s, last_d - pd.Timedelta(days=days))
         if prev is None:
