@@ -222,6 +222,11 @@ def main():
         cyc = A.cycle(data)
     except Exception:  # noqa: BLE001
         log("cycle 실패\n" + traceback.format_exc())
+    rad = {}
+    try:
+        rad = A.radar(data, {m["id"]: m["name"] for m in allspec})
+    except Exception:  # noqa: BLE001
+        log("radar 실패\n" + traceback.format_exc())
     bt = prev.get("backtest", {})
     try:
         if not bt or bt.get("asof", "")[:7] != datetime.now().strftime("%Y-%m"):  # 월 1회 갱신
@@ -317,7 +322,7 @@ def main():
         "rows": rows,
         "series": series,
         "status": status,
-        "cycle": cyc, "backtest": bt,
+        "cycle": cyc, "backtest": bt, "radar": rad,
         "commentary": comm,
         "auctions": auctions,
         "corp": corp,

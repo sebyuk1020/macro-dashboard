@@ -432,3 +432,77 @@ def backtest(fetch) -> dict:
     return {"period": f"{g.index[0]:%Y-%m}~{g.index[-1]:%Y-%m}", "components": list(parts.keys()),
             "episodes": episodes, "false_contraction_runs": false_runs,
             "phase_share": share, "recession_rate_by_phase": rec_share}
+
+
+# ---------------------------------------------------------------- 위험 레이더
+RADAR = [
+    ("growth", "성장 둔화", [("philly", -1), ("empire", -1), ("cfnai", -1), ("ism", -1), ("real_retail", -1),
+                          ("unrate", 1), ("claims", 1), ("t10y3m", -1), ("kr_cli", -1)]),
+    ("liq_sys", "유동성: 시스템", [("net_liq", -1), ("reserves", -1), ("m2", -1), ("rrp", -1)]),
+    ("liq_fund", "유동성: 단기자금시장", [("sofr_effr", 1), ("sofr_iorb", 1), ("sofr_p99", 1), ("srf", 1), ("cp_spread", 1)]),
+    ("leverage", "레버리지·투자자 자금", [("margin_yoy", 1), ("margin_net", 1), ("kr_margin", 1), ("kr_deposit", -1),
+                                  ("vix", 1), ("nfci", 1)]),
+    ("credit", "신용", [("hy_oas", 1), ("ig_oas", 1), ("bbb_oas", 1), ("ccc_oas", 1), ("hy_ig", 1),
+                      ("euro_hy", 1), ("cdx_hy_px", -1)]),
+    ("ai", "AI·네오클라우드 조달", [(f"dd_{t}", -1) for t in ("msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]
+     + [(f"vol_{t}", 1) for t in ("msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]),
+    ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("real10", 1), ("mort30", 1),
+                             ("ust10y", 1), ("move", 1), ("ism_prices", 1)]),
+    ("external", "대외(달러·유럽·엔)", [("dxy", 1), ("usdkrw", 1), ("fr_de", 1), ("eu_banks_rel", -1),
+                                  ("fr_bank_vol", 1), ("jgb10y", 1)]),
+]
+
+
+def _hot(s: pd.Series, when: pd.Timestamp, sign: int, max_gap_days: int = 120):
+    x = s[s.index <= when]
+    if x.empty or (when - x.index[-1]).days > max_gap_days:
+        return None
+    last = float(x.iloc[-1])
+    w = x[x.index >= x.index[-1] - pd.Timedelta(days=365 * 3)]
+    if len(w) < 12:
+        return None
+    p = float((w < last).mean() * 100)
+    return p if sign > 0 else 100 - p
+
+
+def radar(data: dict, names: dict) -> dict:
+    """영역별 위험 수준(3년 백분위, 위험한 쪽이 높음)과 3개월 방향. 침체 확률이 아닌 '위험의 폭과 방향'."""
+    areas = []
+    for key, label, members in RADAR:
+        items = []
+        for sid, sign in members:
+            s = data.get(sid)
+            if s is None:
+                continue
+            s = s.dropna()
+            if len(s) < 12:
+                continue
+            now_d = s.index[-1]
+            h1 = _hot(s, now_d, sign)
+            h0 = _hot(s, now_d - pd.Timedelta(days=91), sign)
+            if h1 is None:
+                continue
+            items.append({"id": sid, "name": names.get(sid, sid), "hot": round(h1),
+                          "delta": None if h0 is None else round(h1 - h0)})
+        if not items:
+            continue
+        lvl = float(np.mean([i["hot"] for i in items]))
+        ds = [i["delta"] for i in items if i["delta"] is not None]
+        dl = float(np.mean(ds)) if ds else 0.0
+        worse = sum(1 for d in ds if d >= 15)
+        better = sum(1 for d in ds if d <= -15)
+        direction = "악화" if dl >= 8 else "개선" if dl <= -8 else "횡보"
+        level = "높음" if lvl >= 70 else "보통" if lvl >= 45 else "낮음"
+        items.sort(key=lambda i: -(i["delta"] or 0))
+        areas.append({"id": key, "label": label, "level": level, "score": round(lvl), "direction": direction,
+                      "delta": round(dl), "n": len(items), "worse": worse, "better": better, "items": items})
+    n_worse = sum(1 for a in areas if a["direction"] == "악화")
+    n_high = sum(1 for a in areas if a["level"] == "높음")
+    n = len(areas)
+    if n_worse >= max(4, n // 2) or (n_worse >= 3 and n_high >= 3):
+        verdict = "위험 확산"
+    elif n_worse >= 2 or n_high >= 3:
+        verdict = "일부 영역 악화"
+    else:
+        verdict = "국지적·안정"
+    return {"areas": areas, "verdict": verdict, "n_worse": n_worse, "n_high": n_high, "n": n}

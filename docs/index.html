@@ -260,13 +260,27 @@ function spark(id){
 }
 
 // ---------- 개요
+function radarHtml(){
+  const R=D.radar; if(!R||!R.areas||!R.areas.length) return "";
+  const vc=R.verdict==="위험 확산"?"--crit":R.verdict==="일부 영역 악화"?"--warn":"--good";
+  const dirIcon=d=>d==="악화"?"▲ 악화":d==="개선"?"▼ 개선":"■ 횡보";
+  const dirCol=d=>d==="악화"?"var(--crit)":d==="개선"?"var(--good)":"var(--muted)";
+  let h=`<div class="sec-title">위험 레이더</div><div class="card" style="margin-bottom:14px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="phase" style="color:var(${vc})">${esc(R.verdict)}</span><span class="muted">${R.n}개 영역 중 악화 ${R.n_worse}개 · 위험 수준 높음 ${R.n_high}개</span></div>
+  <div class="muted small" style="margin:4px 0 10px">수준 = 최근 3년 중 위험한 쪽 백분위 평균(높을수록 위험) · 방향 = 3개월 전 대비 변화. 침체 확률이 아니라 위험의 폭과 방향을 보는 용도입니다.</div>`;
+  for(const a of R.areas){
+    h+=`<details class="flag" style="display:block;border-top:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center"><b style="flex:1">${esc(a.label)}</b><span class="num">${pbar(a.score)}</span><span style="min-width:48px">${esc(a.level)}</span><b style="min-width:64px;color:${dirCol(a.direction)}">${dirIcon(a.direction)}</b></summary>
+    <div class="muted small" style="margin:6px 0">지표 ${a.n}개 중 급격히 악화(+15 이상) ${a.worse}개 · 개선 ${a.better}개</div>
+    ${a.items.map(i=>`<div class="flag"><span style="flex:1">${esc(i.name)}</span><span class="num muted">${i.hot}</span><span class="num" style="min-width:44px;color:${i.delta==null?"var(--muted)":i.delta>=15?"var(--crit)":i.delta<=-15?"var(--good)":"var(--muted)"}">${i.delta==null?"-":(i.delta>0?"+":"")+i.delta}</span></div>`).join("")}</details>`;
+  }
+  return h+`</div>`;
+}
 function quadrantChart(key, title, xl, yl){
   return `<div class="card"><h3>${title}</h3><div style="height:260px;position:relative"><canvas data-quad="${key}"></canvas></div>
   <div class="muted small" style="margin-top:6px">${xl} → 오른쪽일수록 강함 · ${yl} → 위쪽일수록 개선 중. 점선 궤적은 최근 18개월, 큰 점이 최신.</div></div>`;
 }
 function renderOverview(){
   const c=D.cycle||{}, us=c.us, kr=c.kr, st=c.stress, inf=c.inflation, liq=c.liquidity;
-  let h=`<div class="sec-title">경기순환 위치</div><div class="grid g-cycle">`;
+  let h=radarHtml()+`<div class="sec-title">경기순환 위치</div><div class="grid g-cycle">`;
   if(us) h+=`<div class="card"><div class="muted small">미국 경기 국면</div><div class="phase">${esc(us.phase)}</div><div class="muted">${esc(us.desc)}</div>
     <h4>성장 구성요소 (표준화 점수, 0=평균)</h4>${us.components.map(x=>`<div class="flag"><span style="flex:1">${esc(x.label)} <span class="muted small">${esc(x.date)}</span></span><b class="num ${x.z>=0?"up-good":"up-bad"}">${x.z>0?"+":""}${fmt(x.z,2)}</b></div>`).join("")}
     ${c.us_ref?`<h4>교차 확인 (독립 지표)</h4>${c.us_ref.oecd_cli?`<div class="flag"><span style="flex:1">OECD 선행지수 <span class="muted small">${esc(c.us_ref.oecd_cli.date)}</span></span><b class="num">${fmt(c.us_ref.oecd_cli.level,1)} · ${esc(c.us_ref.oecd_cli.phase)}</b></div>`:""}${c.us_ref.recpro?`<div class="flag"><span style="flex:1">침체확률 <span class="muted small">${esc(c.us_ref.recpro.date)}</span></span><b class="num">${fmt(c.us_ref.recpro.value,1)}%</b></div>`:""}`:""}
@@ -529,6 +543,7 @@ function md(t){
 function digest(){
   const L=[]; L.push(`[데이터 기준] ${kst(D.updated)} KST`);
   L.push("\n[경기순환 판단(규칙 기반)]"); L.push(JSON.stringify(D.cycle));
+  if(D.radar&&D.radar.areas) { L.push("\n[위험 레이더] 영역|수준(3년 백분위 평균, 높을수록 위험)|3개월 방향|가장 악화된 지표"); L.push(`종합: ${D.radar.verdict} (악화 ${D.radar.n_worse}/${D.radar.n}개 영역)`); D.radar.areas.forEach(a=>L.push(`${a.label}|${a.score}(${a.level})|${a.direction}(${a.delta>0?"+":""}${a.delta})|${a.items.slice(0,3).map(i=>i.name+" "+(i.delta>0?"+":"")+i.delta).join(", ")}`)); }
   L.push("\n[자동 해석]"); for(const [k,v] of Object.entries(D.commentary||{})) if(v.length) L.push(`- ${k}: ${v.join(" ")}`);
   for(const [cat,label] of D.categories){
     L.push(`\n[${label}] 지표|최근값|단위|기준일|1개월 변화|3개월 변화|1년 변화|3년백분위|전체이력백분위(표본수)|신호  (변화: 끝에 %가 붙으면 변화율, 없으면 단위 그대로의 차이)`);
@@ -547,6 +562,7 @@ const AI_INSTR = `당신은 글로벌 매크로 전략가입니다. 아래는 �
 반드시 아래 순서와 제목(##)을 지키고, 각 주장마다 근거 수치를 괄호로 붙이세요. '대용' 표시 지표는 원래 지표가 아닌 무료 대용치임을 감안하세요. 데이터에 없는 수치는 지어내지 마세요.
 
 ## 한 줄 결론
+## 위험 레이더 해석 (어느 영역에서 위험이 커지는지, 확산 여부, 정책 대응 가능성 감안. 침체 시점 예측이 아니라 위험의 폭과 방향 중심)
 ## 경기순환 위치 (미국·한국 각각, 근거 3개 이상, 규칙 기반 판단과 다르면 이유)
 ## 카테고리별 해석 (정책금리 / 유동성·단기자금 / 금리·커브 / 신용 / AI 신용리스크 / 레버리지·위험선호 / 실물·물가 / 환율·원자재)
 ## 지표 간 교차 점검 (서로 맞는 신호와 엇갈리는 신호)
