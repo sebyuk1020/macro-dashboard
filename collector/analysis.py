@@ -43,6 +43,8 @@ def summarize(meta: dict, s: pd.Series) -> dict:
             out[key] = (last / prev - 1) * 100 if prev else None
     w = s[s.index >= last_d - pd.Timedelta(days=365 * 3)]
     out["pct3y"] = float((w < last).mean() * 100) if len(w) > 10 else None
+    out["pct_all"] = float((s < last).mean() * 100) if len(s) > 60 else None
+    out["n_all"] = int(len(s))
     out["min3y"] = float(w.min()) if len(w) else None
     out["max3y"] = float(w.max()) if len(w) else None
     # 신호
@@ -84,6 +86,23 @@ PHASES = {
 }
 
 
+def phase_series(g: pd.Series, mom: pd.Series, band: float = 0.1) -> pd.Series:
+    """경계 완충(히스테리시스): 수준·모멘텀이 0에서 ±band 이상 벗어나야 국면이 바뀐다."""
+    out, lvl_pos, mom_pos = [], None, None
+    for dt in g.index:
+        lv, mm = g[dt], mom.get(dt)
+        if pd.isna(mm):
+            out.append(None); continue
+        if lvl_pos is None:
+            lvl_pos, mom_pos = lv >= 0, mm >= 0
+        if lv >= band: lvl_pos = True
+        elif lv <= -band: lvl_pos = False
+        if mm >= band: mom_pos = True
+        elif mm <= -band: mom_pos = False
+        out.append(phase_of(1 if lvl_pos else -1, 1 if mom_pos else -1))
+    return pd.Series(out, index=g.index)
+
+
 def phase_of(level, mom):
     if level >= 0:
         return "확장" if mom >= 0 else "둔화"
@@ -101,7 +120,12 @@ def cycle(d: dict[str, pd.Series]) -> dict:
             s = s - s.shift(6)
         if tf == "yoy":
             s = s.pct_change(12) * 100
-        comps[key] = (label, sign * _z(s.dropna()))
+        s = s.dropna()
+        if key == "ism" and len(s) < 60:
+            # 이력이 짧아 자체 평균이 무의미 → 장기 평균(약 52)·표준편차(약 5) 고정 기준
+            comps[key] = (label, sign * ((s - 52.0) / 5.0).clip(-3, 3))
+        else:
+            comps[key] = (label, sign * _z(s))
 
     add("cfnai", "시카고연은 활동지수", None)
     add("ism", "ISM 제조업", None)
@@ -126,7 +150,7 @@ def cycle(d: dict[str, pd.Series]) -> dict:
         trail.append({"date": dt.strftime("%Y-%m"), "level": round(float(g[dt]), 3),
                       "mom": round(float(mom[dt]), 3)})
     lv, mm = float(g.iloc[-1]), float(mom.iloc[-1])
-    us_phase = phase_of(lv, mm)
+    us_phase = phase_series(g, mom).iloc[-1]
     latest_comp = []
     for k, (label, z) in comps.items():
         z = z.dropna()
@@ -145,7 +169,7 @@ def cycle(d: dict[str, pd.Series]) -> dict:
             km = k - k.shift(3)
             ktrail = [{"date": dt.strftime("%Y-%m"), "level": round(float(kl[dt]), 2),
                        "mom": round(float(km[dt]), 2)} for dt in k.index[-18:] if not pd.isna(km.get(dt))]
-            kp = phase_of(float(kl.iloc[-1]), float(km.iloc[-1]))
+            kp = phase_series(kl, km, band=0.15).iloc[-1]
             # 연속 상승/하락 개월 수
             dif = k.diff().dropna()
             run, sign = 0, np.sign(dif.iloc[-1])
@@ -158,6 +182,21 @@ def cycle(d: dict[str, pd.Series]) -> dict:
                          "mom": round(float(km.iloc[-1]), 2), "trail": ktrail,
                          "run": int(run), "run_dir": "상승" if sign > 0 else "하락",
                          "date": k.index[-1].strftime("%Y-%m")}
+
+    # 미국 선행지수 대응물(참고)
+    ref = {}
+    if "oecd_cli_us" in d:
+        c = _monthly(d["oecd_cli_us"]).dropna()
+        if len(c) > 4:
+            ref["oecd_cli"] = {"level": round(float(c.iloc[-1]), 2), "mom": round(float(c.iloc[-1] - c.iloc[-4]), 2),
+                               "date": c.index[-1].strftime("%Y-%m"),
+                               "phase": phase_of(float(c.iloc[-1]) - 100, float(c.iloc[-1] - c.iloc[-4]))}
+    if "recpro" in d:
+        c = d["recpro"].dropna()
+        if len(c):
+            ref["recpro"] = {"value": round(float(c.iloc[-1]), 2), "date": c.index[-1].strftime("%Y-%m")}
+    if ref:
+        out["us_ref"] = ref
 
     # 금융 스트레스(일간 기준)
     stress_parts = []
@@ -338,3 +377,58 @@ def commentary(rows: dict, cyc: dict) -> dict:
     if r("crack321"):
         c["fx"].append(f"WTI ${r('wti').get('last',0):.1f}, 3-2-1 크랙 ${r('crack321')['last']:.1f}/bbl.")
     return c
+
+
+# ---------------------------------------------------------------- 백테스트
+def backtest(fetch) -> dict:
+    """미국 경기 시계 규칙을 1990년 이후 데이터에 적용해 NBER 침체와 비교한다.
+    fetch(series_id) -> pd.Series (1980~ 이력). ISM은 이력이 짧아 제외(나머지 지표 평균)."""
+    spec = [("CFNAIMA3", 1, None), ("GACDFSA066MSFRBPHI", 1, None), ("GACDISA066MSFRBNY", 1, None),
+            ("RRSFS", 1, "yoy"), ("UNRATE", -1, "chg6"), ("IC4WSA", -1, "yoy"), ("T10Y3M", 1, None)]
+    parts = {}
+    for sid, sign, tf in spec:
+        try:
+            x = _monthly(fetch(sid))
+        except Exception:  # noqa: BLE001
+            continue
+        if tf == "chg6": x = x - x.shift(6)
+        if tf == "yoy": x = x.pct_change(12) * 100
+        parts[sid] = sign * _z(x.dropna())
+    rec = _monthly(fetch("USREC")).dropna()
+    df = pd.concat(parts, axis=1)
+    df = df[df.index >= "1990-01-01"].ffill(limit=2)
+    g = df.mean(axis=1, skipna=True).dropna().rolling(2, min_periods=1).mean()
+    mom = g - g.shift(3)
+    ph = phase_series(g, mom)
+    rec = rec.reindex(g.index).ffill().fillna(0)
+    # 침체 시작월
+    starts = [dt for dt, v in rec.items() if v == 1 and rec.shift(1).get(dt, 0) == 0]
+    ends = [dt for dt, v in rec.items() if v == 0 and rec.shift(1).get(dt, 0) == 1]
+    episodes = []
+    for st in starts:
+        # 침체 시작 전 12개월 안에 '수축'이 처음 켜진 시점, 없으면 '둔화' 최초 시점
+        win = ph[(ph.index >= st - pd.DateOffset(months=18)) & (ph.index <= st + pd.DateOffset(months=3))]
+        def first(name):
+            m = win[win == name]
+            return m.index[0] if len(m) else None
+        f_slow, f_con = first("둔화"), first("수축")
+        mo = lambda a: None if a is None else int(round((st - a).days / 30.4))
+        episodes.append({"start": st.strftime("%Y-%m"), "lead_slow_m": mo(f_slow), "lead_contraction_m": mo(f_con)})
+    # 오경보: 침체 아닌 시기에 '수축'이 켜진 연속 구간 수
+    con = (ph == "수축")
+    false_runs, prev_on, run_start = 0, False, None
+    near = lambda dt: any(st - pd.DateOffset(months=12) <= dt <= en + pd.DateOffset(months=3)
+                          for st, en in zip(starts, ends + [g.index[-1]] * (len(starts) - len(ends))))
+    for dt, on in con.items():
+        if on and not prev_on:
+            run_start = dt
+        if prev_on and not on and run_start is not None and not near(run_start):
+            false_runs += 1
+        prev_on = on
+    if prev_on and run_start is not None and not near(run_start):
+        false_runs += 1
+    share = ph.value_counts(normalize=True).round(3).to_dict()
+    rec_share = {k: round(float((rec[ph == k] == 1).mean()), 3) for k in ["확장", "둔화", "수축", "회복"] if (ph == k).any()}
+    return {"period": f"{g.index[0]:%Y-%m}~{g.index[-1]:%Y-%m}", "components": list(parts.keys()),
+            "episodes": episodes, "false_contraction_runs": false_runs,
+            "phase_share": share, "recession_rate_by_phase": rec_share}

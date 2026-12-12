@@ -222,6 +222,14 @@ def main():
         cyc = A.cycle(data)
     except Exception:  # noqa: BLE001
         log("cycle 실패\n" + traceback.format_exc())
+    bt = prev.get("backtest", {})
+    try:
+        if not bt or bt.get("asof", "")[:7] != datetime.now().strftime("%Y-%m"):  # 월 1회 갱신
+            bt = A.backtest(lambda sid: S.fred(sid, "1980-01-01"))
+            bt["asof"] = datetime.now().strftime("%Y-%m-%d")
+            log("backtest", json.dumps(bt, ensure_ascii=False))
+    except Exception:  # noqa: BLE001
+        log("backtest 실패\n" + traceback.format_exc())
     comm = {}
     try:
         comm = A.commentary(rows, cyc)
@@ -309,7 +317,7 @@ def main():
         "rows": rows,
         "series": series,
         "status": status,
-        "cycle": cyc,
+        "cycle": cyc, "backtest": bt,
         "commentary": comm,
         "auctions": auctions,
         "corp": corp,

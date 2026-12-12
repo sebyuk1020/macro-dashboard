@@ -246,7 +246,7 @@ function tableHtml(ids, groupBy=true){
       <td class="num"><b>${fmtVal(id,r.last)}</b> <span class="muted small">${esc(m.unit)}</span></td>
       <td class="num ${r.stale?"stale":""}">${esc(r.date)}${r.stale?" ⚠":""}</td>
       <td class="num">${fmtChg(id,r.w1)}</td><td class="num">${fmtChg(id,r.m1)}</td><td class="num">${fmtChg(id,r.m3)}</td><td class="num">${fmtChg(id,r.y1)}</td>
-      <td class="num">${pbar(r.pct3y)}</td><td>${sigHtml(r.signal)}</td><td>${spark(id)}</td></tr>`;
+      <td class="num" title="전체 이력 백분위 ${r.pct_all==null?"-":Math.round(r.pct_all)} (표본 ${r.n_all||"-"}개)">${pbar(r.pct3y)}</td><td>${sigHtml(r.signal)}</td><td>${spark(id)}</td></tr>`;
   }
   return html+'</tbody></table></div>';
 }
@@ -268,7 +268,9 @@ function renderOverview(){
   const c=D.cycle||{}, us=c.us, kr=c.kr, st=c.stress, inf=c.inflation, liq=c.liquidity;
   let h=`<div class="sec-title">경기순환 위치</div><div class="grid g-cycle">`;
   if(us) h+=`<div class="card"><div class="muted small">미국 경기 국면</div><div class="phase">${esc(us.phase)}</div><div class="muted">${esc(us.desc)}</div>
-    <h4>성장 구성요소 (표준화 점수, 0=평균)</h4>${us.components.map(x=>`<div class="flag"><span style="flex:1">${esc(x.label)} <span class="muted small">${esc(x.date)}</span></span><b class="num ${x.z>=0?"up-good":"up-bad"}">${x.z>0?"+":""}${fmt(x.z,2)}</b></div>`).join("")}</div>`;
+    <h4>성장 구성요소 (표준화 점수, 0=평균)</h4>${us.components.map(x=>`<div class="flag"><span style="flex:1">${esc(x.label)} <span class="muted small">${esc(x.date)}</span></span><b class="num ${x.z>=0?"up-good":"up-bad"}">${x.z>0?"+":""}${fmt(x.z,2)}</b></div>`).join("")}
+    ${c.us_ref?`<h4>교차 확인 (독립 지표)</h4>${c.us_ref.oecd_cli?`<div class="flag"><span style="flex:1">OECD 선행지수 <span class="muted small">${esc(c.us_ref.oecd_cli.date)}</span></span><b class="num">${fmt(c.us_ref.oecd_cli.level,1)} · ${esc(c.us_ref.oecd_cli.phase)}</b></div>`:""}${c.us_ref.recpro?`<div class="flag"><span style="flex:1">침체확률 <span class="muted small">${esc(c.us_ref.recpro.date)}</span></span><b class="num">${fmt(c.us_ref.recpro.value,1)}%</b></div>`:""}`:""}
+    ${D.backtest&&D.backtest.episodes?`<h4>과거 검증 (${esc(D.backtest.period)})</h4>${D.backtest.episodes.map(e=>`<div class="muted small">침체 ${esc(e.start)} 시작: 둔화 ${e.lead_slow_m==null?"미포착":e.lead_slow_m+"개월 전"} · 수축 ${e.lead_contraction_m==null?"미포착":e.lead_contraction_m+"개월 전"}</div>`).join("")}<div class="muted small">침체 없던 때 '수축' 오경보 ${D.backtest.false_contraction_runs}회 · 국면별 침체 비율 ${Object.entries(D.backtest.recession_rate_by_phase||{}).map(([k,v])=>k+" "+Math.round(v*100)+"%").join(", ")}</div>`:""}</div>`;
   if(kr) h+=`<div class="card"><div class="muted small">한국 경기 국면 (선행지수 순환변동치)</div><div class="phase">${esc(kr.phase)}</div><div class="muted">${esc(kr.desc)}</div>
     <h4>최신값</h4><div class="num" style="font-size:22px;font-weight:700">${fmt(kr.level,1)} <span class="muted small">(${esc(kr.date)})</span></div>
     <div class="muted">${kr.run}개월 연속 ${esc(kr.run_dir)} · 3개월 변화 ${kr.mom>0?"+":""}${fmt(kr.mom,2)}</div></div>`;
@@ -529,11 +531,11 @@ function digest(){
   L.push("\n[경기순환 판단(규칙 기반)]"); L.push(JSON.stringify(D.cycle));
   L.push("\n[자동 해석]"); for(const [k,v] of Object.entries(D.commentary||{})) if(v.length) L.push(`- ${k}: ${v.join(" ")}`);
   for(const [cat,label] of D.categories){
-    L.push(`\n[${label}] 지표|최근값|단위|기준일|1개월 변화|3개월 변화|1년 변화|3년백분위|신호  (변화: 끝에 %가 붙으면 변화율, 없으면 단위 그대로의 차이)`);
+    L.push(`\n[${label}] 지표|최근값|단위|기준일|1개월 변화|3개월 변화|1년 변화|3년백분위|전체이력백분위(표본수)|신호  (변화: 끝에 %가 붙으면 변화율, 없으면 단위 그대로의 차이)`);
     for(const m of D.meta.filter(m=>m.cat===cat)){ const r=D.rows[m.id]; if(!r) continue;
       const f=v=>v==null?"-":(+v).toFixed(2);
       const c=v=>v==null?"-":((v>0?"+":"")+(+v).toFixed(2)+(r.mode==="pct"?"%":""));
-      L.push(`${m.name}${m.proxy?`(대용:${m.proxy})`:""}|${f(r.last)}|${m.unit}|${r.date}|${c(r.m1)}|${c(r.m3)}|${c(r.y1)}|${r.pct3y==null?"-":Math.round(r.pct3y)}|${r.signal}`); }
+      L.push(`${m.name}${m.proxy?`(대용:${m.proxy})`:""}|${f(r.last)}|${m.unit}|${r.date}|${c(r.m1)}|${c(r.m3)}|${c(r.y1)}|${r.pct3y==null?"-":Math.round(r.pct3y)}|${r.pct_all==null?"-":Math.round(r.pct_all)}(${r.n_all})|${r.signal}`); }
   }
   if((D.auctions||[]).length){ L.push("\n[국채 입찰 최근 8건] 일자|만기|낙찰금리|응찰률|간접%|딜러%"); D.auctions.slice(0,8).forEach(a=>L.push(`${a.date}|${a.term}|${a.high_yield}|${a.btc}|${a.indirect_pct}|${a.dealer_pct}`)); }
   if(D.corp){ L.push("\n[AI 기업 CAPEX/부채 $bn] 기업|CAPEX 4분기합|전년|장기부채|1년전"); for(const [k,e] of Object.entries(D.corp)) L.push(`${e.name}|${e.capex_ttm??"-"}|${e.capex_ttm_prev??"-"}|${e.debt_last??"-"}|${e.debt_yago??"-"}`); }
