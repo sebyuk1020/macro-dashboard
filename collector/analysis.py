@@ -507,3 +507,45 @@ def radar(data: dict, names: dict) -> dict:
     else:
         verdict = "국지적·안정"
     return {"areas": areas, "verdict": verdict, "n_worse": n_worse, "n_high": n_high, "n": n}
+
+
+# ---------------------------------------------------------------- 추세(50일선)
+TREND_ASSETS = [("kospi", "코스피", "px_kospi"), ("sox", "반도체(SOX)", "px_sox"), ("ewy", "한국 ETF(EWY)", "px_ewy"),
+                ("spy", "미국 S&P500(SPY)", "px_spy"), ("nvda", "엔비디아", "px_nvda")]
+
+
+def trend(data: dict) -> list:
+    """50일 이동평균 기준 추세 판정. 가격과 50일선의 위치 + 50일선 기울기(20일)로 4분류, 교차 후 경과일 표시."""
+    out = []
+    for key, label, sid in TREND_ASSETS:
+        s = data.get(sid)
+        if s is None:
+            continue
+        s = s.dropna()
+        if len(s) < 220:
+            continue
+        m50, m200 = s.rolling(50).mean(), s.rolling(200).mean()
+        px, a50, a200 = float(s.iloc[-1]), float(m50.iloc[-1]), float(m200.iloc[-1])
+        slope = float(m50.iloc[-1] / m50.iloc[-21] - 1) * 100
+        above = s > m50
+        chg = above.astype(int).diff().fillna(0) != 0
+        last_x = chg[chg].index[-1] if chg.any() else s.index[0]
+        days_since = int((above.iloc[::-1] == above.iloc[-1]).cumprod().sum())
+        if px >= a50 and slope >= 0:
+            state, note = "상승추세", "가격이 50일선 위, 50일선 상승"
+        elif px < a50 and slope < 0:
+            state, note = "하락추세", "가격이 50일선 아래, 50일선 하락"
+        elif px >= a50:
+            state, note = "반등 시도", "가격은 50일선 위지만 50일선은 아직 하락 중(추세 전환 미확정)"
+        else:
+            state, note = "조정", "가격은 50일선 아래지만 50일선은 아직 상승 중"
+        # 전환 확인 조건: 최근 3거래일 종가가 모두 50일선 위 + 50일선 기울기 ≥ 0
+        up3 = bool(above.iloc[-3:].all())
+        confirm = {"price_above_3d": up3, "slope_up": slope >= 0, "above_200": px >= a200}
+        out.append({"id": key, "label": label, "price": round(px, 2), "ma50": round(a50, 2), "ma200": round(a200, 2),
+                    "dist50": round((px / a50 - 1) * 100, 1), "dist200": round((px / a200 - 1) * 100, 1),
+                    "slope50": round(slope, 1), "state": state, "note": note,
+                    "days_in_state": days_since, "last_cross": last_x.strftime("%Y-%m-%d"),
+                    "high_1y": round(float(s.iloc[-252:].max()), 2), "low_1y": round(float(s.iloc[-252:].min()), 2),
+                    "dd": round((px / float(s.iloc[-252:].max()) - 1) * 100, 1), "confirm": confirm})
+    return out
