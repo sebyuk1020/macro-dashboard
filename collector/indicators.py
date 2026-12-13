@@ -29,6 +29,7 @@ CATEGORIES = [
     ("risk", "레버리지·위험선호"),
     ("macro", "실물·물가"),
     ("fx", "환율·원자재"),
+    ("kr", "한국 증시"),
 ]
 
 
@@ -512,3 +513,33 @@ def _history(name):
     if s.empty:
         raise RuntimeError(f"{name} 누적 데이터 비어 있음")
     return s.sort_index()
+
+# ---------------------------------------------------------------- 한국 증시
+for _id, _nm, _tk in [("kospi", "코스피", "^KS11"), ("sox", "필라델피아 반도체지수(SOX)", "^SOX"),
+                      ("ewy", "EWY(한국 ETF)", "EWY"), ("spy", "SPY(미국 S&P500 ETF)", "SPY"),
+                      ("nvda", "NVIDIA", "NVDA")]:
+    HIDDEN.append(I(f"px_{_id}", f"{_nm} 가격", "kr", "_", "pt", "D", "Yahoo", yh(_tk)))
+
+INDICATORS += [
+    I("kospi", "코스피", "kr", "지수", "pt", "D", "Yahoo", yh("^KS11"), dec=0),
+    I("kospi_dd", "코스피 고점대비 낙폭", "kr", "지수", "%", "D", "Yahoo 계산", deps=["px_kospi"],
+      calc=lambda d: drawdown(d["px_kospi"]), risk=-1, dec=1),
+    I("kospi_rv", "코스피 변동성(21일 실현, VKOSPI 대용)", "kr", "변동성", "%", "D", "Yahoo 계산", deps=["px_kospi"],
+      calc=lambda d: realized_vol(d["px_kospi"]), risk=+1, dec=1, proxy="VKOSPI",
+      desc="VKOSPI는 무료 자동 수집이 어려워 실현변동성으로 대체"),
+    I("sox", "필라델피아 반도체지수(SOX)", "kr", "반도체", "pt", "D", "Yahoo", yh("^SOX"), dec=0),
+    I("sox_dd", "SOX 고점대비 낙폭", "kr", "반도체", "%", "D", "Yahoo 계산", deps=["px_sox"],
+      calc=lambda d: drawdown(d["px_sox"]), risk=-1, dec=1,
+      desc="코스피는 반도체 비중이 커서 SOX 낙폭이 선행·동행 신호로 쓰임"),
+    I("ewy_spy", "EWY / SPY (한국 vs 미국 상대성과)", "kr", "자금 이동", "비율", "D", "Yahoo 계산",
+      deps=["px_ewy", "px_spy"], calc=lambda d: (d["px_ewy"] / d["px_spy"]).dropna(), dec=4,
+      desc="오르면 한국이 미국보다 강함(신흥국·한국으로 자금 이동), 내리면 반대"),
+    I("kr_foreign", "외국인 주식 순매수(국내)", "kr", "수급", "억원", "D", "한국은행 ECOS",
+      first_ok(lambda: S.ecos_find(["투자자"], "외국인", "D"), lambda: S.ecos_find(["주식시장", "투자자"], "외국인", "D"),
+               lambda: S.ecos_find(["투자자별"], "외국인", "M")),
+      dec=0, desc="ECOS에 없으면 수집 실패로 표시됨"),
+    I("dd_nvda", "NVIDIA 고점대비 낙폭", "ai", "빅테크: 주가 낙폭(1년 고점 대비)", "%", "D", "Yahoo 계산", deps=["px_nvda"],
+      calc=lambda d: drawdown(d["px_nvda"]), risk=-1, dec=1),
+    I("vol_nvda", "NVIDIA 변동성(21일)", "ai", "빅테크: 주가 변동성", "%", "D", "Yahoo 계산", deps=["px_nvda"],
+      calc=lambda d: realized_vol(d["px_nvda"]), risk=+1, dec=1),
+]

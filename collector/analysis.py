@@ -440,12 +440,13 @@ RADAR = [
                           ("unrate", 1), ("claims", 1), ("t10y3m", -1), ("kr_cli", -1)]),
     ("liq_sys", "유동성: 시스템", [("net_liq", -1), ("reserves", -1), ("m2", -1), ("rrp", -1)]),
     ("liq_fund", "유동성: 단기자금시장", [("sofr_effr", 1), ("sofr_iorb", 1), ("sofr_p99", 1), ("srf", 1), ("cp_spread", 1)]),
-    ("leverage", "레버리지·투자자 자금", [("margin_yoy", 1), ("margin_net", 1), ("kr_margin", 1), ("kr_deposit", -1),
-                                  ("vix", 1), ("nfci", 1)]),
+    ("leverage", "레버리지·투자자 자금", [("margin_yoy", 1), ("margin_net", 1), ("vix", 1), ("nfci", 1)]),
     ("credit", "신용", [("hy_oas", 1), ("ig_oas", 1), ("bbb_oas", 1), ("ccc_oas", 1), ("hy_ig", 1),
                       ("euro_hy", 1), ("cdx_hy_px", -1)]),
-    ("ai", "AI·네오클라우드 조달", [(f"dd_{t}", -1) for t in ("msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]
-     + [(f"vol_{t}", 1) for t in ("msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]),
+    ("ai", "AI·네오클라우드 조달", [(f"dd_{t}", -1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]
+     + [(f"vol_{t}", 1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]),
+    ("kr", "한국 증시", [("kospi_dd", -1), ("kospi_rv", 1), ("sox_dd", -1), ("ewy_spy", -1), ("kr_foreign", -1),
+                      ("kr_deposit", -1), ("kr_margin", 1)]),
     ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("real10", 1), ("mort30", 1),
                              ("ust10y", 1), ("move", 1), ("ism_prices", 1)]),
     ("external", "대외(달러·유럽·엔)", [("dxy", 1), ("usdkrw", 1), ("fr_de", 1), ("eu_banks_rel", -1),
