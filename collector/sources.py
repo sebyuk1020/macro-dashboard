@@ -213,6 +213,63 @@ def yahoo(ticker: str) -> pd.Series:
     return s
 
 
+KRX_KEY = os.environ.get("KRX_API_KEY", "")
+_KRX_HIST = "docs/history/vkospi.json"
+
+
+def vkospi_krx(max_calls: int = 320) -> pd.Series:
+    """KRX 오픈API(파생상품지수 시세정보)에서 코스피200 변동성지수 종가를 하루씩 받아 history에 누적한다.
+    첫 실행은 최근 약 1년 반을 채우고, 이후에는 새 영업일만 추가한다."""
+    import json as _json
+    if not KRX_KEY:
+        raise RuntimeError("KRX_API_KEY 없음")
+    hist = {}
+    if os.path.exists(_KRX_HIST):
+        hist = _json.load(open(_KRX_HIST))
+    today = pd.Timestamp.today().normalize()
+    start = today - pd.Timedelta(days=550)
+    if hist:
+        start = max(start, pd.Timestamp(max(hist)) + pd.Timedelta(days=1))
+    days = [d for d in pd.date_range(start, today) if d.weekday() < 5 and d.strftime("%Y-%m-%d") not in hist]
+    days = days[-max_calls:]
+    ok = fail = 0
+    for d in days:
+        try:
+            r = get("https://data-dbg.krx.co.kr/svc/apis/idx/drvprod_dd_trd",
+                    params={"basDd": d.strftime("%Y%m%d")}, headers={"AUTH_KEY": KRX_KEY}, tries=2, timeout=20)
+            js = r.json()
+        except Exception as e:  # noqa: BLE001
+            fail += 1
+            if fail == 1:
+                print(f"    KRX 호출 실패: {str(e)[:200]}", flush=True)
+            if fail >= 5 and ok == 0:
+                raise RuntimeError(f"KRX 연속 실패(인증·이용신청 확인 필요): {str(e)[:150]}")
+            continue
+        rows = js.get("OutBlock_1") or []
+        if not rows:
+            if ok == 0 and fail == 0 and d == days[0]:
+                print(f"    KRX 응답 예시: {str(js)[:300]}", flush=True)
+            continue  # 휴장일
+        hit = [x for x in rows if "변동성" in str(x.get("IDX_NM", ""))]
+        if not hit:
+            if ok == 0:
+                print(f"    KRX 지수 이름 예시: {[x.get('IDX_NM') for x in rows][:15]}", flush=True)
+            continue
+        try:
+            hist[d.strftime("%Y-%m-%d")] = float(str(hit[0]["CLSPRC_IDX"]).replace(",", ""))
+            ok += 1
+        except Exception:  # noqa: BLE001
+            continue
+    if ok:
+        os.makedirs(os.path.dirname(_KRX_HIST), exist_ok=True)
+        _json.dump(hist, open(_KRX_HIST, "w"))
+    if len(hist) < 20:
+        raise RuntimeError(f"KRX VKOSPI 데이터 부족({len(hist)}건)")
+    s = pd.Series({pd.Timestamp(k): v for k, v in hist.items()}).sort_index()
+    print(f"KRX VKOSPI 사용: n={len(s)}, 새로 {ok}건, 최신 {s.index[-1].date()} = {s.iloc[-1]}", flush=True)
+    return s
+
+
 def naver_index(code: str, pages: int = 12) -> pd.Series:
     """네이버 증권 모바일 API의 지수 일별 종가(VKOSPI 등). 한 페이지 60건."""
     rows = []
