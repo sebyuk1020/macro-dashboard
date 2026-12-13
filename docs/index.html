@@ -264,7 +264,7 @@ function trendHtml(){
   const T=D.trend; if(!T||!T.length) return "";
   const col=st=>st==="하락추세"?"var(--crit)":st==="상승추세"?"var(--good)":"var(--warn)";
   let h=`<div class="sec-title">추세 (50일선 기준)</div><div class="card" style="margin-bottom:14px"><div class="muted small" style="margin-bottom:8px">판정: 가격과 50일선의 위치 + 50일선 기울기(20일). '반등 시도'는 가격이 50일선을 넘었지만 선이 아직 내려가는 상태로, 추세 전환 확정이 아닙니다. 전환 확인은 3일 연속 50일선 위 + 50일선 상승 + 업황·수급 동반 여부로 봅니다.</div>
-  <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>자산</th><th>상태</th><th class="num">현재가</th><th class="num">50일선 대비</th><th class="num">200일선 대비</th><th class="num">50일선 기울기</th><th class="num">고점 대비</th><th class="num">상태 지속</th></tr></thead><tbody>`;
+  <div class="tbl-wrap"><table><thead><tr><th>자산</th><th>상태</th><th class="num">현재가</th><th class="num">50일선 대비</th><th class="num">200일선 대비</th><th class="num">50일선 기울기</th><th class="num">고점 대비</th><th class="num">상태 지속</th></tr></thead><tbody>`;
   for(const t of T){
     h+=`<tr><td>${esc(t.label)}</td><td><b style="color:${col(t.state)}" title="${esc(t.note)}">${esc(t.state)}</b></td><td class="num">${fmt(t.price,t.price>1000?0:1)}</td><td class="num">${t.dist50>0?"+":""}${t.dist50}%</td><td class="num">${t.dist200>0?"+":""}${t.dist200}%</td><td class="num">${t.slope50>0?"+":""}${t.slope50}%</td><td class="num">${t.dd}%</td><td class="num">${t.days_in_state}일 (교차 ${esc(t.last_cross)})</td></tr>`;
   }
