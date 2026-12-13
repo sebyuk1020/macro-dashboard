@@ -517,6 +517,7 @@ def _history(name):
 # ---------------------------------------------------------------- 한국 증시
 for _id, _nm, _tk in [("kospi", "코스피", "^KS11"), ("sox", "필라델피아 반도체지수(SOX)", "^SOX"),
                       ("ewy", "EWY(한국 ETF)", "EWY"), ("spy", "SPY(미국 S&P500 ETF)", "SPY"),
+                      ("spx", "S&P500", "^GSPC"), ("ixic", "나스닥 종합", "^IXIC"), ("ndx", "나스닥100(US Tech 100)", "^NDX"),
                       ("nvda", "NVIDIA", "NVDA")]:
     HIDDEN.append(I(f"px_{_id}", f"{_nm} 가격", "kr", "_", "pt", "D", "Yahoo", yh(_tk)))
 
@@ -524,6 +525,9 @@ INDICATORS += [
     I("kospi", "코스피", "kr", "지수", "pt", "D", "Yahoo", yh("^KS11"), dec=0),
     I("kospi_dd", "코스피 고점대비 낙폭", "kr", "지수", "%", "D", "Yahoo 계산", deps=["px_kospi"],
       calc=lambda d: drawdown(d["px_kospi"]), risk=-1, dec=1),
+    I("vkospi", "VKOSPI(코스피 내재변동성)", "kr", "변동성", "pt", "D", "네이버/Yahoo",
+      first_ok(yh("^VKOSPI"), lambda: S.naver_index("VKOSPI")), risk=+1, dec=1,
+      desc="수집 경로가 막히면 아래 '실현변동성'을 대용으로 보세요"),
     I("kospi_rv", "코스피 변동성(21일 실현, VKOSPI 대용)", "kr", "변동성", "%", "D", "Yahoo 계산", deps=["px_kospi"],
       calc=lambda d: realized_vol(d["px_kospi"]), risk=+1, dec=1, proxy="VKOSPI",
       desc="VKOSPI는 무료 자동 수집이 어려워 실현변동성으로 대체"),

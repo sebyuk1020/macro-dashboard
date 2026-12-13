@@ -25,7 +25,7 @@ HIST = os.path.join("docs", "history")
 
 YAHOO_TICKERS = ["^MOVE", "^VIX", "HYG", "LQD", "IEF", "EUFN", "VGK", "BNP.PA", "GLE.PA", "ACA.PA",
                  "KRW=X", "JPY=X", "EURUSD=X", "CNY=X", "DX-Y.NYB", "CL=F", "BZ=F", "HO=F", "RB=F",
-                 "GC=F", "HG=F", "^KS11", "^SOX", "EWY", "SPY", "NVDA"] + [t for t, _ in IND.AI_COMPANIES]
+                 "GC=F", "HG=F", "^KS11", "^SOX", "EWY", "SPY", "NVDA", "^GSPC", "^IXIC", "^NDX", "^VKOSPI"] + [t for t, _ in IND.AI_COMPANIES]
 
 
 def log(*a):

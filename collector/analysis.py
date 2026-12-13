@@ -445,7 +445,7 @@ RADAR = [
                       ("euro_hy", 1), ("cdx_hy_px", -1)]),
     ("ai", "AI·네오클라우드 조달", [(f"dd_{t}", -1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]
      + [(f"vol_{t}", 1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]),
-    ("kr", "한국 증시", [("kospi_dd", -1), ("kospi_rv", 1), ("sox_dd", -1), ("ewy_spy", -1), ("kr_foreign", -1),
+    ("kr", "한국 증시", [("kospi_dd", -1), ("vkospi", 1), ("kospi_rv", 1), ("sox_dd", -1), ("ewy_spy", -1), ("kr_foreign", -1),
                       ("kr_deposit", -1), ("kr_margin", 1)]),
     ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("real10", 1), ("mort30", 1),
                              ("ust10y", 1), ("move", 1), ("ism_prices", 1)]),
@@ -511,7 +511,8 @@ def radar(data: dict, names: dict) -> dict:
 
 # ---------------------------------------------------------------- 추세(50일선)
 TREND_ASSETS = [("kospi", "코스피", "px_kospi"), ("sox", "반도체(SOX)", "px_sox"), ("ewy", "한국 ETF(EWY)", "px_ewy"),
-                ("spy", "미국 S&P500(SPY)", "px_spy"), ("nvda", "엔비디아", "px_nvda")]
+                ("spx", "미국 S&P500", "px_spx"),
+                ("ixic", "나스닥 종합", "px_ixic"), ("ndx", "나스닥100(US Tech 100)", "px_ndx"), ("nvda", "엔비디아", "px_nvda")]
 
 
 def trend(data: dict) -> list:

@@ -213,6 +213,28 @@ def yahoo(ticker: str) -> pd.Series:
     return s
 
 
+def naver_index(code: str, pages: int = 12) -> pd.Series:
+    """네이버 증권 모바일 API의 지수 일별 종가(VKOSPI 등). 한 페이지 60건."""
+    rows = []
+    for pg in range(1, pages + 1):
+        js = get(f"https://m.stock.naver.com/api/index/{code}/price",
+                 params={"pageSize": 60, "page": pg},
+                 headers={"User-Agent": "Mozilla/5.0"}, tries=2).json()
+        if not isinstance(js, list) or not js:
+            break
+        rows += js
+        if len(js) < 60:
+            break
+    if not rows:
+        raise RuntimeError(f"네이버 {code} 데이터 없음")
+    d = {pd.Timestamp(r["localTradedAt"][:10]): float(str(r["closePrice"]).replace(",", "")) for r in rows}
+    s = pd.Series(d).sort_index()
+    if len(s) < 20:
+        raise RuntimeError(f"네이버 {code} 데이터 부족({len(s)})")
+    print(f"네이버 {code} 사용: n={len(s)}, 최신 {s.index[-1].date()} = {s.iloc[-1]}", flush=True)
+    return s
+
+
 # ---------------------------------------------------------------- 뉴욕연은 (SOFR 거래량 등)
 @functools.lru_cache(maxsize=None)
 def _nyfed_rows(kind: str, start: str):
