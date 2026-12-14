@@ -143,6 +143,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--bor
 <script>
 "use strict";
 const DATA_URL = window.MACRO_DATA_URL || "data.json";
+function dLabel(id,r){ const f=(META[id]||{}).freq, d=r.date||""; if(f==="M") return d.slice(0,7)+"월분"; if(f==="Q"){ const y=d.slice(0,4), q=Math.ceil(+d.slice(5,7)/3); return y+" "+q+"분기"; } return d; }
 const KEY_IDS = ["fed_rate","bok_rate","ust2y","ust10y","t10y2y","t10y3m","real10","move","sofr_iorb","net_liq","hy_oas","ig_oas","fr_de","us_jp_10y","usdjpy_rv","nfci","vix","margin_yoy","core_pce","ism","cfnai","unrate","kr_cli","usdkrw","dxy","wti","crack321"];
 const COMPARE = {
   policy:[["주요국 정책금리",["fed_rate","ecb_rate","boj_rate","bok_rate"]],["정책금리차",["us_jp_policy","us_kr_policy"]]],
@@ -246,7 +247,7 @@ function tableHtml(ids, groupBy=true){
     const prox = m.proxy?`<span class="badge" title="원래 보려던 유료 지표">대용: ${esc(m.proxy)}</span>`:"";
     html+=`<tr class="row" data-id="${esc(id)}" title="${esc(m.desc||"")}"><td>${esc(m.name)}${prox}</td>
       <td class="num"><b>${fmtVal(id,r.last)}</b> <span class="muted small">${esc(m.unit)}</span></td>
-      <td class="num ${r.stale?"stale":""}">${esc(r.date)}${r.stale?" ⚠":""}</td>
+      <td class="num ${r.stale?"stale":""}">${esc(dLabel(id,r))}${r.stale?" ⚠":""}</td>
       <td class="num">${fmtChg(id,r.w1)}</td><td class="num">${fmtChg(id,r.m1)}</td><td class="num">${fmtChg(id,r.m3)}</td><td class="num">${fmtChg(id,r.y1)}</td>
       <td class="num" title="전체 이력 백분위 ${r.pct_all==null?"-":Math.round(r.pct_all)} (표본 ${r.n_all||"-"}개)">${pbar(r.pct3y)}</td><td>${sigHtml(r.signal)}</td><td>${spark(id)}</td></tr>`;
   }
@@ -350,7 +351,7 @@ function renderCategory(cat){
 function chartCard(id){
   const m=META[id], r=D.rows[id];
   return `<div class="chart-card" id="c_${esc(id)}"><div class="hd"><span class="t">${esc(m.name)}</span><span class="v num">${fmtVal(id,r.last)}<span class="muted small"> ${esc(m.unit)}</span></span></div>
-   <div class="s">${esc(r.date)} · 1개월 ${fmtChg(id,r.m1)} · 1년 ${fmtChg(id,r.y1)}${m.proxy?` · <span class="badge">대용: ${esc(m.proxy)}</span>`:""}</div>
+   <div class="s">${esc(dLabel(id,r))} · 1개월 ${fmtChg(id,r.m1)} · 1년 ${fmtChg(id,r.y1)}${m.proxy?` · <span class="badge">대용: ${esc(m.proxy)}</span>`:""}</div>
    <div class="cv"><canvas data-ids="${esc(id)}"></canvas></div><div class="muted small">${esc(m.desc||"")} <span style="float:right">${esc(m.src)}</span></div></div>`;
 }
 function multiCard(title, ids, wide=false, mode="raw"){
