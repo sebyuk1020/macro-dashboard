@@ -232,11 +232,20 @@ def vkospi_krx(max_calls: int = 320) -> pd.Series:
         start = max(start, pd.Timestamp(max(hist)) + pd.Timedelta(days=1))
     days = [d for d in pd.date_range(start, today) if d.weekday() < 5 and d.strftime("%Y-%m-%d") not in hist]
     days = days[-max_calls:]
+    # 진단: 인증 응답 본문을 한 번 출력(키 값은 출력하지 않음)
+    try:
+        import requests as _rq
+        _r = _rq.get("https://data-dbg.krx.co.kr/svc/apis/idx/drvprod_dd_trd",
+                     params={"basDd": (today - pd.Timedelta(days=3)).strftime("%Y%m%d")},
+                     headers={"AUTH_KEY": KRX_KEY.strip()}, timeout=20)
+        print(f"    KRX 진단: HTTP {_r.status_code} 키길이={len(KRX_KEY)} 본문={_r.text[:300]!r}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"    KRX 진단 실패: {str(e)[:150]}", flush=True)
     ok = fail = 0
     for d in days:
         try:
             r = get("https://data-dbg.krx.co.kr/svc/apis/idx/drvprod_dd_trd",
-                    params={"basDd": d.strftime("%Y%m%d")}, headers={"AUTH_KEY": KRX_KEY}, tries=2, timeout=20)
+                    params={"basDd": d.strftime("%Y%m%d")}, headers={"AUTH_KEY": KRX_KEY.strip()}, tries=2, timeout=20)
             js = r.json()
         except Exception as e:  # noqa: BLE001
             fail += 1
