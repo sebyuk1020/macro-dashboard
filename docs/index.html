@@ -123,6 +123,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--bor
   .g-charts{grid-template-columns:1fr}
   td:first-child,th:first-child{min-width:140px}
 }
+.md h2.md-h{font-size:17px;margin:20px 0 8px}.md h2.md-h:first-child{margin-top:0}.md-p{line-height:1.7;margin:8px 0}.md-list{margin:6px 0 10px 20px;line-height:1.7}.md-list li{margin:3px 0}
 </style>
 </head>
 <body>
@@ -207,7 +208,7 @@ async function load(){
 }
 
 // ---------- 탭
-function tabList(){ return [["overview","개요"], ...D.categories, ["cb","중앙은행 회의"], ["compare","비교 차트"], ["status","데이터 상태"]]; }
+function tabList(){ return [["overview","개요"], ["aisum","AI 종합분석"], ...D.categories, ["cb","중앙은행 회의"], ["compare","비교 차트"], ["status","데이터 상태"]]; }
 function buildTabs(){
   const el=$("#tabs"); el.innerHTML="";
   for(const [k,label] of tabList()){
@@ -226,6 +227,7 @@ function render(){
   destroyCharts();
   const m=$("#main");
   if(activeTab==="overview") m.innerHTML=renderOverview();
+  else if(activeTab==="aisum") { m.innerHTML=`<div class="muted">불러오는 중…</div>`; renderAI(m); return; }
   else if(activeTab==="cb") m.innerHTML=renderCB();
   else if(activeTab==="compare") m.innerHTML=renderCompare();
   else if(activeTab==="status") m.innerHTML=renderStatus();
@@ -525,6 +527,50 @@ function afterRender(){
   document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{cmpIds=cmpIds.filter(i=>i!==b.dataset.rm); store.set("cmpIds",JSON.stringify(cmpIds)); render();});
   document.querySelectorAll("#cmpMode button").forEach(b=>b.onclick=()=>{cmpMode=b.dataset.m; store.set("cmpMode",cmpMode); render();});
   bindAI();
+}
+
+
+// ---------- AI 종합분석 (Claude 프로젝트에서 받은 답변을 저장해 보여줌)
+function mdInline(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>"); }
+function mdToHtml(md){
+  const lines=md.replace(/\r/g,"").split("\n"); let out="", i=0;
+  const flushList=(items,tag)=>items.length?`<${tag} class="md-list">${items.map(x=>`<li>${mdInline(x)}</li>`).join("")}</${tag}>`:"";
+  while(i<lines.length){
+    const ln=lines[i];
+    if(/^\s*$/.test(ln)){ i++; continue; }
+    let m=/^(#{1,3})\s+(.*)$/.exec(ln);
+    if(m){ out+=`<h${m[1].length+1} class="md-h">${mdInline(m[2])}</h${m[1].length+1}>`; i++; continue; }
+    if(/^\s*\|/.test(ln)){
+      const rows=[]; while(i<lines.length&&/^\s*\|/.test(lines[i])){ rows.push(lines[i]); i++; }
+      const cells=r=>r.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      const head=cells(rows[0]), body=rows.slice(2).map(cells);
+      out+=`<div class="tbl-wrap" style="margin:8px 0"><table><thead><tr>${head.map(c=>`<th style="text-align:left">${mdInline(c)}</th>`).join("")}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(c=>`<td style="text-align:left;white-space:normal;min-width:90px">${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`; continue;
+    }
+    if(/^\s*[-*]\s+/.test(ln)){ const it=[]; while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i])){ it.push(lines[i].replace(/^\s*[-*]\s+/,"")); i++; } out+=flushList(it,"ul"); continue; }
+    if(/^\s*\d+\.\s+/.test(ln)){ const it=[]; while(i<lines.length&&/^\s*\d+\.\s+/.test(lines[i])){ it.push(lines[i].replace(/^\s*\d+\.\s+/,"")); i++; } out+=flushList(it,"ol"); continue; }
+    const para=[ln]; i++;
+    while(i<lines.length&&!/^\s*$/.test(lines[i])&&!/^(#{1,3}\s|\s*\||\s*[-*]\s|\s*\d+\.\s)/.test(lines[i])){ para.push(lines[i]); i++; }
+    out+=`<p class="md-p">${mdInline(para.join(" "))}</p>`;
+  }
+  return out;
+}
+let aiIdx=null, aiSel=0;
+async function renderAI(m){
+  try{
+    if(!aiIdx){ const r=await fetch("analysis/index.json?"+Date.now()); if(!r.ok) throw new Error("목록 없음"); aiIdx=await r.json(); }
+    if(!aiIdx.length){ m.innerHTML=`<div class="card muted">저장된 분석이 아직 없습니다. 개요 탭의 분석용 프롬프트를 Claude 프로젝트에 붙여넣어 분석을 받은 뒤 '대시보드에 저장해줘'라고 요청하세요.</div>`; return; }
+    const e=aiIdx[Math.min(aiSel,aiIdx.length-1)];
+    const r=await fetch("analysis/"+e.file+"?"+Date.now()); if(!r.ok) throw new Error("분석 파일 없음");
+    const md=await r.text();
+    const ageDays=Math.floor((Date.now()-new Date(e.date+"T00:00:00+09:00"))/86400000);
+    const stale=ageDays>=3;
+    const sel=aiIdx.length>1?`<select id="aiSel" style="margin-left:8px">${aiIdx.map((x,k)=>`<option value="${k}" ${k===aiSel?"selected":""}>${esc(x.date)}</option>`).join("")}</select>`:"";
+    m.innerHTML=`<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b>분석 시점 ${esc(e.date)}</b><span class="muted small">데이터 기준 ${esc(e.asof||"")}</span>${sel}</div>
+      <div class="small" style="margin-top:6px;color:${stale?"var(--warn)":"var(--muted)"}">${stale?`⚠ ${ageDays}일 전 분석입니다. 그 사이 지표가 바뀌었을 수 있으니 새 분석이 필요하면 프롬프트를 다시 돌리세요. `:""}이 분석은 그 시점 데이터를 바탕으로 한 정보 정리이며, 자동으로 갱신되지 않습니다.</div>
+      ${e.radar||e.scenarios?`<div class="muted small" style="margin-top:6px">당시 레이더: ${esc(e.radar||"-")} · 시나리오 확률: ${esc(e.scenarios||"-")}</div>`:""}</div>
+      <div class="card md">${mdToHtml(md)}</div>`;
+    const el=$("#aiSel"); if(el) el.onchange=()=>{ aiSel=+el.value; renderAI(m); };
+  }catch(err){ m.innerHTML=`<div class="card muted">분석을 불러오지 못했습니다: ${esc(err.message)}</div>`; }
 }
 
 // ---------- AI 분석
