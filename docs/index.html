@@ -142,7 +142,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--bor
 <script>
 "use strict";
 const DATA_URL = window.MACRO_DATA_URL || "data.json";
-const KEY_IDS = ["fed_rate","bok_rate","ust2y","ust10y","t10y3m","real10","move","sofr_iorb","net_liq","hy_oas","ig_oas","fr_de","us_jp_10y","usdjpy_rv","nfci","vix","margin_yoy","core_pce","ism","cfnai","unrate","kr_cli","usdkrw","dxy","wti","crack321"];
+const KEY_IDS = ["fed_rate","bok_rate","ust2y","ust10y","t10y2y","t10y3m","real10","move","sofr_iorb","net_liq","hy_oas","ig_oas","fr_de","us_jp_10y","usdjpy_rv","nfci","vix","margin_yoy","core_pce","ism","cfnai","unrate","kr_cli","usdkrw","dxy","wti","crack321"];
 const COMPARE = {
   policy:[["주요국 정책금리",["fed_rate","ecb_rate","boj_rate","bok_rate"]],["정책금리차",["us_jp_policy","us_kr_policy"]]],
   liquidity:[["지준·TGA·RRP",["reserves","tga","rrp"]],["단기금리",["sofr","effr","iorb"]],["단기자금 스프레드",["sofr_effr","sofr_iorb"]]],
@@ -280,6 +280,7 @@ function radarHtml(){
   for(const a of R.areas){
     h+=`<details class="flag" style="display:block;border-top:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center"><b style="flex:1">${esc(a.label)}</b><span class="num">${pbar(a.score)}</span><span style="min-width:48px">${esc(a.level)}</span><b style="min-width:64px;color:${dirCol(a.direction)}">${dirIcon(a.direction)}</b></summary>
     <div class="muted small" style="margin:6px 0">지표 ${a.n}개 중 급격히 악화(+15 이상) ${a.worse}개 · 개선 ${a.better}개</div>
+    <div class="flag muted small"><span style="flex:1">지표</span><span class="num" title="최근 3년 중 위험한 쪽 백분위(0~100). 높을수록 위험">위험 수준</span><span class="num" style="min-width:44px" title="3개월 전 대비 위험 수준 변화. +이면 위험 쪽으로 이동(악화)">3개월 변화</span></div>
     ${a.items.map(i=>`<div class="flag"><span style="flex:1">${esc(i.name)}</span><span class="num muted">${i.hot}</span><span class="num" style="min-width:44px;color:${i.delta==null?"var(--muted)":i.delta>=15?"var(--crit)":i.delta<=-15?"var(--good)":"var(--muted)"}">${i.delta==null?"-":(i.delta>0?"+":"")+i.delta}</span></div>`).join("")}</details>`;
   }
   return h+`</div>`;
