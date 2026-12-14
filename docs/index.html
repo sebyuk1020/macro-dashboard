@@ -554,7 +554,7 @@ function md(t){
 function digest(){
   const L=[]; L.push(`[데이터 기준] ${kst(D.updated)} KST`);
   L.push("\n[경기순환 판단(규칙 기반)]"); L.push(JSON.stringify(D.cycle));
-  if(D.radar&&D.radar.areas) { L.push("\n[위험 레이더] 영역|수준(3년 백분위 평균, 높을수록 위험)|3개월 방향|가장 악화된 지표"); L.push(`종합: ${D.radar.verdict} (악화 ${D.radar.n_worse}/${D.radar.n}개 영역)`); D.radar.areas.forEach(a=>L.push(`${a.label}|${a.score}(${a.level})|${a.direction}(${a.delta>0?"+":""}${a.delta})|${a.items.slice(0,3).map(i=>i.name+" "+(i.delta>0?"+":"")+i.delta).join(", ")}`)); }
+  if(D.radar&&D.radar.areas) { L.push("\n[위험 레이더] 영역|수준(3년 백분위 평균, 높을수록 위험)|3개월 방향|가장 악화된 지표"); L.push(`종합: ${D.radar.verdict} (악화 ${D.radar.n_worse}/${D.radar.n}개 영역)`); D.radar.areas.forEach(a=>L.push(`${a.label}|${a.score}(${a.level})|${a.direction}(${a.delta>0?"+":""}${a.delta})|${a.items.filter(i=>i.delta!=null).slice(0,3).map(i=>i.name+" "+(i.delta>0?"+":"")+i.delta).join(", ")}`)); }
   if(D.trend&&D.trend.length){ L.push("\n[추세(50일선)] 자산|상태|50일선 대비|200일선 대비|50일선 기울기(20일)|고점 대비|상태 지속일"); D.trend.forEach(t=>L.push(`${t.label}|${t.state}|${t.dist50}%|${t.dist200}%|${t.slope50}%|${t.dd}%|${t.days_in_state}일`)); }
   L.push("\n[자동 해석]"); for(const [k,v] of Object.entries(D.commentary||{})) if(v.length) L.push(`- ${k}: ${v.join(" ")}`);
   for(const [cat,label] of D.categories){

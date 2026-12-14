@@ -316,7 +316,9 @@ def commentary(rows: dict, cyc: dict) -> dict:
             f"RRP {_fmt(r('rrp')['last'],0)}$bn, TGA {_fmt(r('tga')['last'],0)}$bn.")
     if r("sofr_iorb"):
         v = r("sofr_iorb")["last"]
-        msg = "SOFR가 IORB를 웃돌아 레포시장 자금이 빠듯합니다" if v > 0 else "SOFR가 IORB 아래로 레포시장은 안정적입니다"
+        msg = ("SOFR가 IORB를 웃돌아 레포시장 자금이 빠듯합니다" if v > 2 else
+               "SOFR가 IORB와 거의 같은 수준(여유 완충이 얇음)입니다" if v >= -2 else
+               "SOFR가 IORB 아래로 레포시장은 안정적입니다")
         c["liquidity"].append(f"SOFR−IORB {v:+.0f}bp: {msg}.")
     if r("sofr_effr"):
         c["liquidity"].append(f"SOFR−EFFR {r('sofr_effr')['last']:+.0f}bp(3년 백분위 {_fmt(r('sofr_effr')['pct3y'],0)}).")
