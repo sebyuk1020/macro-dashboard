@@ -172,6 +172,18 @@ def ecos(stat: str, cycle: str, item: str | None = None, item_name: str | None =
 _YF_CACHE: dict[str, pd.Series] = {}
 
 
+def yahoo_chart(ticker: str, rng: str = "1mo") -> pd.Series:
+    """야후 차트 API 직접 호출(yfinance와 다른 경로). 거래소 현지 날짜 기준 종가."""
+    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}",
+            params={"range": rng, "interval": "1d"}, headers={"User-Agent": "Mozilla/5.0"}, tries=2)
+    res = r.json()["chart"]["result"][0]
+    off = res["meta"].get("gmtoffset", 0)
+    ts = res["timestamp"]
+    cl = res["indicators"]["quote"][0]["close"]
+    idx = [pd.Timestamp(t + off, unit="s").normalize() for t in ts]
+    return _clean(pd.Series(cl, index=idx))
+
+
 def yf_batch(tickers: list[str], start: str = "2019-01-01"):
     import yfinance as yf
 
@@ -202,6 +214,14 @@ def yf_batch(tickers: list[str], start: str = "2019-01-01"):
             base = _YF_CACHE.get(t)
             if base is None:
                 continue  # 아래 개별 재시도 경로가 전체 이력을 받는다
+            try:  # 차트 API가 더 최신이면 그쪽을 채택
+                c = yahoo_chart(t)
+                if len(c) and c.index[-1] > r.index[-1]:
+                    r = pd.concat([r[r.index < c.index[0]], c])
+            except Exception:  # noqa: BLE001
+                pass
+            if t in ("^KS11", "^SOX"):
+                print(f"    [진단] {t} 일괄 마지막 {base.index[-1].date()} / 개별 {r.index[-1].date()}={r.iloc[-1]:.2f}", flush=True)
             if r.index[-1] > base.index[-1]:
                 print(f"    (최신성 보정) {t}: {base.index[-1].date()} → {r.index[-1].date()}", flush=True)
             merged = pd.concat([base[base.index < r.index[0]], r])
