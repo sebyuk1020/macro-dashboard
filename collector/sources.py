@@ -250,6 +250,17 @@ def yahoo(ticker: str) -> pd.Series:
     s = _YF_CACHE[ticker]
     if getattr(s.index, "tz", None) is not None:
         s.index = s.index.tz_localize(None)
+    # 야후가 일시적으로 빠뜨린 종가를 수동 보정 파일(docs/history/manual_prices.json)로 채운다(없는 날짜만)
+    try:
+        import json as _j
+        with open("docs/history/manual_prices.json", encoding="utf-8") as f:
+            fix = _j.load(f).get(ticker, {})
+        add = {pd.Timestamp(k): float(v) for k, v in fix.items() if pd.Timestamp(k) not in s.index}
+        if add:
+            s = pd.concat([s, pd.Series(add)]).sort_index()
+            _YF_CACHE[ticker] = s
+    except FileNotFoundError:
+        pass
     return s
 
 
