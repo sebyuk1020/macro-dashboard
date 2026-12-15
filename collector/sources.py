@@ -188,6 +188,26 @@ def yf_batch(tickers: list[str], start: str = "2019-01-01"):
                 _YF_CACHE[t] = s
         except Exception:  # noqa: BLE001
             pass
+    # 최신성 보정: 일괄 다운로드는 시간대/지연 때문에 직전 거래일(특히 한국장)이 빠지는 경우가 있어,
+    # 종목별 최근 1개월 이력을 따로 받아 더 최신이면 덮어쓴다.
+    for t in tickers:
+        try:
+            h = yf.Ticker(t).history(period="1mo", auto_adjust=True)
+            r = _clean(h["Close"])
+            if getattr(r.index, "tz", None) is not None:
+                r.index = r.index.tz_localize(None)
+            r.index = r.index.normalize()
+            if r.empty:
+                continue
+            base = _YF_CACHE.get(t)
+            if base is None:
+                continue  # 아래 개별 재시도 경로가 전체 이력을 받는다
+            if r.index[-1] > base.index[-1]:
+                print(f"    (최신성 보정) {t}: {base.index[-1].date()} → {r.index[-1].date()}", flush=True)
+            merged = pd.concat([base[base.index < r.index[0]], r])
+            _YF_CACHE[t] = merged[~merged.index.duplicated(keep="last")].sort_index()
+        except Exception:  # noqa: BLE001
+            pass
     # 개별 재시도
     for t in tickers:
         if t in _YF_CACHE:

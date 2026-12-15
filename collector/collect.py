@@ -170,8 +170,15 @@ def main():
             s = s.dropna()
             if s.empty:
                 raise RuntimeError("빈 데이터")
+            # 일간 시장 데이터: 이번 수집이 직전 실행보다 뒤처졌으면(한국장 등 지연) 이전 값을 이어 붙인다
+            if m["freq"] == "D" and "Yahoo" in m["src"]:
+                ps = from_prev(prev, m["id"])
+                if ps is not None and len(ps) and ps.index[-1] > s.index[-1] \
+                        and (ps.index[-1] - s.index[-1]).days <= 7:
+                    s = pd.concat([s, ps[ps.index > s.index[-1]]])
+                    log(f"  ↺ {m['id']}: 이전 데이터의 최신값 {ps.index[-1].date()} 유지")
             data[m["id"]] = s
-            status[m["id"]] = {"ok": True}
+            status[m["id"]] = {"ok": True, "last": s.index[-1].strftime("%Y-%m-%d")}
         except Exception as e:  # noqa: BLE001
             ps = from_prev(prev, m["id"])
             msg = str(e)[:200]
@@ -181,6 +188,13 @@ def main():
             else:
                 status[m["id"]] = {"ok": False, "err": msg}
             log(f"  ✗ {m['id']}: {msg}")
+    # 2-2) 최신성 점검: 일간 지표의 마지막 날짜가 4일 넘게 뒤처지면 경고
+    cutoff = pd.Timestamp.today().normalize() - pd.Timedelta(days=4)
+    for m in allspec:
+        s_ = data.get(m["id"])
+        if m["freq"] == "D" and not m["calc"] and s_ is not None and len(s_) and s_.index[-1] < cutoff:
+            log(f"  ⚠ 오래된 데이터: {m['id']} 마지막 {s_.index[-1].date()}")
+            status.setdefault(m["id"], {})["stale"] = True
     # 3) 계산 지표 (의존 순서대로)
     pending = [m for m in allspec if m["calc"]]
     for _ in range(4):
