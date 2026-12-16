@@ -880,34 +880,59 @@ def headline_values(query: str, pattern: str, days: int = 400) -> dict:
 
 # ---------------------------------------------------------------- ISM 보고서 페이지
 def ism_report() -> dict:
-    """ismworld.org 월별 보고서에서 PMI와 지불가격(Prices) 지수 추출. 최근 3개월 시도."""
-    out = {"ism": {}, "ism_prices": {}}
+    """ismworld.org 월별 보고서(제조업·서비스업)에서 PMI와 세부지수 추출. 최근 3개월 시도."""
+    out = {k: {} for k in ("ism", "ism_prices", "ism_new_orders", "ism_production", "ism_employment",
+                           "ism_services", "ism_services_new_orders", "ism_services_employment",
+                           "ism_services_prices")}
     months = ["january", "february", "march", "april", "may", "june", "july", "august",
               "september", "october", "november", "december"]
     today = pd.Timestamp.today()
     errs = []
+
+    def sub(txt, name):
+        m = re.search(name + r" Index[^0-9.]{0,60}?(\d{2}\.\d) percent", txt)
+        return float(m.group(1)) if m and 25 <= float(m.group(1)) <= 85 else None
+
     for back in range(1, 4):
         d = today - pd.DateOffset(months=back)
-        url = ("https://www.ismworld.org/supply-management-news-and-reports/reports/"
-               f"ism-report-on-business/pmi/{months[d.month - 1]}/")
-        try:
-            txt = re.sub(r"<[^>]+>", " ", get(url, tries=2).text)
-            txt = re.sub(r"\s+", " ", txt)
-        except Exception as e:  # noqa: BLE001
-            errs.append(str(e)[:60])
-            continue
-        my = re.search(r"(January|February|March|April|May|June|July|August|September|October|"
-                       r"November|December) (20\d\d) ISM", txt)
-        if not my:
-            continue
-        key = f"{my.group(2)}-{months.index(my.group(1).lower()) + 1:02d}"
-        m1 = re.search(r"Manufacturing PMI®? (?:registered|at) (\d{2}\.\d) percent", txt)
-        m2 = re.search(r"Prices Index registered (\d{2}\.\d) percent", txt)
-        if m1:
-            out["ism"][key] = float(m1.group(1))
-        if m2:
-            out["ism_prices"][key] = float(m2.group(1))
-    if not out["ism"] and not out["ism_prices"]:
+        mon = months[d.month - 1]
+        for kind, bases in (("pmi", ("ism-report-on-business/pmi", "ism-pmi-reports/pmi")),
+                            ("services", ("ism-report-on-business/services", "ism-pmi-reports/services"))):
+            txt = None
+            for base in bases:
+                url = f"https://www.ismworld.org/supply-management-news-and-reports/reports/{base}/{mon}/"
+                try:
+                    t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", get(url, tries=2).text))
+                    if re.search(r"(January|February|March|April|May|June|July|August|September|October|"
+                                 r"November|December) (20\d\d) ISM", t):
+                        txt = t
+                        break
+                except Exception as e:  # noqa: BLE001
+                    errs.append(str(e)[:60])
+            if not txt:
+                continue
+            my = re.search(r"(January|February|March|April|May|June|July|August|September|October|"
+                           r"November|December) (20\d\d) ISM", txt)
+            key = f"{my.group(2)}-{months.index(my.group(1).lower()) + 1:02d}"
+            if kind == "pmi":
+                m1 = re.search(r"Manufacturing PMI®? (?:registered|at) (\d{2}\.\d) percent", txt)
+                if m1:
+                    out["ism"][key] = float(m1.group(1))
+                for name, k in (("Prices", "ism_prices"), ("New Orders", "ism_new_orders"),
+                                ("Production", "ism_production"), ("Employment", "ism_employment")):
+                    v = sub(txt, name)
+                    if v is not None:
+                        out[k][key] = v
+            else:
+                m1 = re.search(r"Services PMI®? (?:registered|at) (\d{2}\.\d) percent", txt)
+                if m1:
+                    out["ism_services"][key] = float(m1.group(1))
+                for name, k in (("Prices", "ism_services_prices"), ("New Orders", "ism_services_new_orders"),
+                                ("Employment", "ism_services_employment")):
+                    v = sub(txt, name)
+                    if v is not None:
+                        out[k][key] = v
+    if not any(out.values()):
         raise RuntimeError("ISM 페이지 추출 실패: " + "; ".join(errs))
     return out
 

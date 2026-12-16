@@ -367,6 +367,16 @@ def commentary(rows: dict, cyc: dict) -> dict:
         c["macro"].append(f"근원 CPI {r('core_cpi')['last']:.2f}%, 근원 PCE {r('core_pce')['last']:.2f}% (전년비).")
     if r("ism"):
         c["macro"].append(f"ISM 제조업 {r('ism')['last']:.1f}({r('ism')['date'][:7]}), 지불가격 {r('ism_prices').get('last', float('nan')):.1f}.")
+    sub_ = [(l, r(k)["last"]) for l, k in (("신규주문", "ism_new_orders"), ("생산", "ism_production"), ("고용", "ism_employment")) if r(k)]
+    if sub_:
+        c["macro"].append("ISM 제조업 세부: " + ", ".join(f"{l} {v:.1f}" for l, v in sub_) + " (50 이상 확장).")
+    sv = [(l, r(k)["last"]) for l, k in (("PMI", "ism_services"), ("신규주문", "ism_services_new_orders"),
+                                         ("고용", "ism_services_employment"), ("지불가격", "ism_services_prices")) if r(k)]
+    if sv:
+        c["macro"].append("ISM 서비스업: " + ", ".join(f"{l} {v:.1f}" for l, v in sv) + ".")
+    pp = [(l, r(k)["last"]) for l, k in (("최종수요", "ppi_fd"), ("근원", "ppi_core"), ("중간재", "ppi_int")) if r(k)]
+    if pp:
+        c["macro"].append("미국 PPI 전년비: " + ", ".join(f"{l} {v:+.1f}%" for l, v in pp) + ".")
     if r("real_retail") and r("retail_inv"):
         c["macro"].append(f"실질 소매판매 {r('real_retail')['last']:+.1f}% vs 소매재고 {r('retail_inv')['last']:+.1f}% (전년비).")
     if r("imp_ppi_ratio"):
@@ -450,7 +460,7 @@ RADAR = [
     ("kr", "한국 증시", [("kospi_dd", -1), ("vkospi", 1), ("kospi_rv", 1), ("sox_dd", -1), ("ewy_spy", -1), ("kr_foreign", -1),
                       ("kr_deposit", -1), ("kr_margin", 1)]),
     ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("real10", 1), ("mort30", 1),
-                             ("ust10y", 1), ("move", 1), ("ism_prices", 1)]),
+                             ("ust10y", 1), ("move", 1), ("ism_prices", 1), ("ppi_fd", 1), ("ppi_core", 1)]),
     ("external", "대외(달러·유럽·엔)", [("dxy", 1), ("usdkrw", 1), ("fr_de", 1), ("eu_banks_rel", -1),
                                   ("fr_bank_vol", 1), ("jgb10y", 1)]),
 ]

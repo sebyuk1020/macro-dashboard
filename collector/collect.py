@@ -141,6 +141,20 @@ def main():
          r"Manufacturing PMI®?\s*(?:at|registered|was|of)\s*(?P<v>\d{2}\.\d)"),
         ("ism_prices", "ISM Manufacturing PMI Report Prices Index",
          r"Prices Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
+        ("ism_new_orders", "ISM Manufacturing PMI Report New Orders Index",
+         r"New Orders Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
+        ("ism_production", "ISM Manufacturing PMI Report Production Index",
+         r"Production Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
+        ("ism_employment", "ISM Manufacturing PMI Report Employment Index",
+         r"Employment Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
+        ("ism_services", "ISM Services PMI Report",
+         r"Services PMI®?\s*(?:at|registered|was|of)\s*(?P<v>\d{2}\.\d)"),
+        ("ism_services_new_orders", "ISM Services PMI Report New Orders Index",
+         r"New Orders Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
+        ("ism_services_employment", "ISM Services PMI Report Employment Index",
+         r"Employment Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
+        ("ism_services_prices", "ISM Services PMI Report Prices Index",
+         r"Prices Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
         ("manheim", "Manheim Used Vehicle Value Index",
          r"Value Index[^0-9]{0,60}?(?P<v>[12]\d{2}\.\d)"),
     ):
@@ -156,7 +170,7 @@ def main():
                     vals.update(S.manheim(months_back=24 if hist_n < 12 else 3))
                 except Exception as e:  # noqa: BLE001
                     log(f"Cox 맨하임 실패: {e}")
-            if name in ("ism", "ism_prices"):
+            if name.startswith("ism"):
                 try:
                     vals.update(S.ism_report()[name])
                 except Exception as e:  # noqa: BLE001
