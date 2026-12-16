@@ -505,6 +505,20 @@ def _yoy_if_index(s: pd.Series) -> pd.Series:
     return s
 
 
+def _softbank_merge():
+    """DTCC 기반 일별 추정 + 보도·수동 입력(같은 날짜는 DTCC 값 우선, 빈 날짜만 보도·수동으로 채움)."""
+    base = S.softbank_cds_dtcc()
+    try:
+        extra = _history_daily("softbank_cds")
+        base = base.copy()
+        for d, v in extra.items():
+            if d not in base.index:
+                base.loc[d] = v
+    except Exception:  # noqa: BLE001
+        pass
+    return base.sort_index()
+
+
 def _history_daily(name):
     import json
     import os
@@ -560,8 +574,8 @@ INDICATORS += [
       lambda: S.ecos_find(["투자자별"], "외국인(매수)", "M") - S.ecos_find(["투자자별"], "외국인(매도)", "M"),
       dec=0, desc="월 단위 외국인 순매수. 음수면 순매도(일간 자료는 무료 자동 수집 불가)"),
     I("softbank_cds", "소프트뱅크그룹 5년 CDS", "ai", "AI 투자 자금조달", "bp", "D", "뉴스 헤드라인(누적)·수동",
-      lambda: _history_daily("softbank_cds"), risk=+1, dec=0,
-      desc="소프트뱅크의 부도보험료. 오픈AI·스타게이트 투자 부담의 직접 신호. 무료 일간 데이터가 없어 뉴스에서 수치를 누적하고 수동 입력도 가능"),
+      first_ok(lambda: _softbank_merge(), lambda: _history_daily("softbank_cds")), risk=+1, dec=0,
+      desc="소프트뱅크의 부도보험료(5년). DTCC 공개 CDS 체결 중앙값 기반 추정치(체결 1~3건인 날이 많아 변동이 큼)에 뉴스 보도치를 보태 사용. 오픈AI·스타게이트 투자 부담의 직접 신호"),
     I("dd_nvda", "NVIDIA 고점대비 낙폭", "ai", "빅테크: 주가 낙폭(1년 고점 대비)", "%", "D", "Yahoo 계산", deps=["px_nvda"],
       calc=lambda d: drawdown(d["px_nvda"]), risk=-1, dec=1),
     I("vol_nvda", "NVIDIA 변동성(21일)", "ai", "빅테크: 주가 변동성", "%", "D", "Yahoo 계산", deps=["px_nvda"],

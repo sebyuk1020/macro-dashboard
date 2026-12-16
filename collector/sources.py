@@ -1105,3 +1105,15 @@ def softbank_cds_news() -> dict:
             continue  # 같은 값의 재탕 기사
         out.setdefault(d.strftime("%Y-%m-%d"), v)
     return out
+
+
+def softbank_cds_dtcc() -> pd.Series:
+    """charts.allofthesewords.com: DTCC 공개 CDS 체결 자료로 계산한 소프트뱅크 5년 CDS(bp).
+    보도된 수준(reported_bp)이 있으면 그 값, 없으면 모델 추정 상단(model_upper_bp)을 쓴다. 체결 건수가 1~3건으로 적은 날이 많다."""
+    r = get("https://charts.allofthesewords.com/softbank-cds-data.csv", tries=2)
+    df = pd.read_csv(io.StringIO(r.text), parse_dates=["date"])
+    v = df["reported_bp"].where(df["reported_bp"].notna(), df["model_upper_bp"])
+    s = pd.Series(v.values, index=df["date"]).dropna().astype(float)
+    if len(s) < 20:
+        raise RuntimeError("소프트뱅크 CDS CSV 행 부족")
+    return _clean(s)
