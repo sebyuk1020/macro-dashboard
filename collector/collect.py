@@ -94,6 +94,20 @@ def update_history(name, new: dict):
     return len(merged) - len(old)
 
 
+def update_history_daily(name, new: dict):
+    """일 단위 키 누적. 이미 있는 날짜(수동 입력 포함)는 덮어쓰지 않는다."""
+    os.makedirs(HIST, exist_ok=True)
+    p = os.path.join(HIST, f"{name}.json")
+    old = {}
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as f:
+            old = json.load(f)
+    merged = dict(sorted({**new, **old}.items()))
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(merged, f, ensure_ascii=False, indent=0)
+    return len(merged) - len(old)
+
+
 def sanitize(o):
     if isinstance(o, float):
         return None if (math.isnan(o) or math.isinf(o)) else o
@@ -142,6 +156,12 @@ def main():
             log(f"history {name}: 추출 {len(vals)}개, 신규 {added}개")
         except Exception as e:  # noqa: BLE001
             log(f"history {name} 실패: {e}")
+
+    try:
+        added = update_history_daily("softbank_cds", S.softbank_cds_news())
+        log(f"history softbank_cds: 신규 {added}개")
+    except Exception as e:  # noqa: BLE001
+        log(f"history softbank_cds 실패: {e}")
 
     # 0-2) 중국 PPI: Investing.com 발표 이력 누적
     try:

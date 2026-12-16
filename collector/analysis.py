@@ -445,7 +445,7 @@ RADAR = [
     ("leverage", "레버리지·투자자 자금", [("margin_yoy", 1), ("margin_net", 1), ("vix", 1), ("nfci", 1)]),
     ("credit", "신용", [("hy_oas", 1), ("ig_oas", 1), ("bbb_oas", 1), ("ccc_oas", 1), ("hy_ig", 1),
                       ("euro_hy", 1), ("cdx_hy_px", -1)]),
-    ("ai", "AI·네오클라우드 조달", [(f"dd_{t}", -1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]
+    ("ai", "AI·네오클라우드 조달", [(f"dd_{t}", -1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")] + [("softbank_cds", 1)]
      + [(f"vol_{t}", 1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]),
     ("kr", "한국 증시", [("kospi_dd", -1), ("vkospi", 1), ("kospi_rv", 1), ("sox_dd", -1), ("ewy_spy", -1), ("kr_foreign", -1),
                       ("kr_deposit", -1), ("kr_margin", 1)]),

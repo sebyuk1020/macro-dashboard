@@ -501,6 +501,20 @@ def _yoy_if_index(s: pd.Series) -> pd.Series:
     return s
 
 
+def _history_daily(name):
+    import json
+    import os
+    p = os.path.join("docs", "history", f"{name}.json")
+    if not os.path.exists(p):
+        raise RuntimeError(f"{name} 누적 데이터 없음")
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
+    s = pd.Series({pd.Timestamp(k): v for k, v in d.items()}).sort_index()
+    if s.empty:
+        raise RuntimeError(f"{name} 누적 데이터 비어 있음")
+    return s
+
+
 def _history(name):
     import json
     import os
@@ -541,6 +555,9 @@ INDICATORS += [
     I("kr_foreign", "외국인 주식 순매수(매수−매도, 월)", "kr", "수급", "ECOS단위", "M", "한국은행 ECOS",
       lambda: S.ecos_find(["투자자별"], "외국인(매수)", "M") - S.ecos_find(["투자자별"], "외국인(매도)", "M"),
       dec=0, desc="월 단위 외국인 순매수. 음수면 순매도(일간 자료는 무료 자동 수집 불가)"),
+    I("softbank_cds", "소프트뱅크그룹 5년 CDS", "ai", "AI 투자 자금조달", "bp", "D", "뉴스 헤드라인(누적)·수동",
+      lambda: _history_daily("softbank_cds"), risk=+1, dec=0,
+      desc="소프트뱅크의 부도보험료. 오픈AI·스타게이트 투자 부담의 직접 신호. 무료 일간 데이터가 없어 뉴스에서 수치를 누적하고 수동 입력도 가능"),
     I("dd_nvda", "NVIDIA 고점대비 낙폭", "ai", "빅테크: 주가 낙폭(1년 고점 대비)", "%", "D", "Yahoo 계산", deps=["px_nvda"],
       calc=lambda d: drawdown(d["px_nvda"]), risk=-1, dec=1),
     I("vol_nvda", "NVIDIA 변동성(21일)", "ai", "빅테크: 주가 변동성", "%", "D", "Yahoo 계산", deps=["px_nvda"],

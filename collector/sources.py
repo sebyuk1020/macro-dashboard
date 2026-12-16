@@ -1040,3 +1040,24 @@ def investing_history(url: str) -> dict:
     if not out:
         raise RuntimeError("Investing 표 추출 실패")
     return out
+
+
+def softbank_cds_news() -> dict:
+    """뉴스 헤드라인에서 소프트뱅크그룹 5년 CDS(bp)를 뽑아 {YYYY-MM-DD: 값}(기사 날짜 기준)."""
+    out = {}
+    for q in ("SoftBank 5-year CDS bps", "SoftBank credit default swap spread", "소프트뱅크 CDS 프리미엄"):
+        try:
+            items = google_news(q, lang="ko" if "소프트" in q else "en", days=60, n=40)
+        except Exception:  # noqa: BLE001
+            continue
+        for it in items:
+            text = f"{it['title']} {it['desc']}"
+            if not re.search(r"soft\s?bank|소프트뱅크", text, re.I) or not re.search(r"CDS|credit default|부도", text, re.I):
+                continue
+            m = re.search(r"(\d{3}(?:\.\d+)?)\s?(?:bps|basis points|bp\b|베이시스)", text, re.I)
+            if not m or not it.get("date"):
+                continue
+            v = float(m.group(1))
+            if 50 <= v <= 1500:
+                out.setdefault(pd.Timestamp(it["date"]).strftime("%Y-%m-%d"), v)
+    return out
