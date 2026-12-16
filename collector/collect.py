@@ -266,6 +266,11 @@ def main():
         trd = A.trend(data)
     except Exception:  # noqa: BLE001
         log("trend 실패\n" + traceback.format_exc())
+    crv = {}
+    try:
+        crv = A.curve(data)
+    except Exception:  # noqa: BLE001
+        log("curve 실패\n" + traceback.format_exc())
     bt = prev.get("backtest", {})
     try:
         if not bt or bt.get("asof", "")[:7] != datetime.now().strftime("%Y-%m"):  # 월 1회 갱신
@@ -361,7 +366,7 @@ def main():
         "rows": rows,
         "series": series,
         "status": status,
-        "cycle": cyc, "backtest": bt, "radar": rad, "trend": trd,
+        "cycle": cyc, "backtest": bt, "radar": rad, "trend": trd, "curve": crv,
         "commentary": comm,
         "auctions": auctions,
         "corp": corp,

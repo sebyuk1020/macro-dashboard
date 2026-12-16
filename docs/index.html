@@ -273,6 +273,34 @@ function trendHtml(){
   }
   return h+`</tbody></table></div></div>`;
 }
+function curveHtml(){
+  const C=D.curve; if(!C||!C.windows) return "";
+  const col=r=>r.startsWith("베어")?"var(--crit-ink)":"var(--good-ink)";
+  const m1=C.windows[1];
+  let h=`<div class="sec-title">미국 금리 곡선 변화 (10Y−2Y)</div><div class="card" style="margin-bottom:14px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="phase" style="color:${col(m1.regime)}">${esc(m1.regime)}</span><span class="muted">최근 1개월 · 2년물 ${m1.d2>0?"+":""}${m1.d2}bp, 10년물 ${m1.d10>0?"+":""}${m1.d10}bp (현재 ${fmt(C.y2,2)}% / ${fmt(C.y10,2)}%, ${esc(C.asof)})</span></div>
+  <div style="height:300px;position:relative;margin-top:10px"><canvas data-curve="1"></canvas></div>
+  <div class="muted small" style="margin:6px 0 10px">가로 = 2년물 21거래일 변화(bp), 세로 = 10년물 21거래일 변화(bp). 점선 궤적은 5거래일 간격으로 이어진 최근 약 6개월, 큰 점이 최신입니다. 불 = 금리 하락, 베어 = 금리 상승(두 금리 변화의 평균 기준) · 플래트닝 = 10Y−2Y 축소, 스티프닝 = 확대.</div>
+  <div class="tbl-wrap"><table><thead><tr><th>기간</th><th>유형</th><th class="num">2년물</th><th class="num">10년물</th><th class="num">10Y−2Y 변화</th></tr></thead><tbody>`;
+  for(const w of C.windows) h+=`<tr><td>${esc(w.label)}</td><td><b style="color:${col(w.regime)}">${esc(w.regime)}</b></td><td class="num">${w.d2>0?"+":""}${w.d2}bp</td><td class="num">${w.d10>0?"+":""}${w.d10}bp</td><td class="num">${w.ds>0?"+":""}${w.ds}bp</td></tr>`;
+  h+=`</tbody></table></div><div class="muted small" style="margin-top:8px">해석 참고: 베어 플래트닝은 연준 긴축·인상 기대로 단기금리가 더 오르는 국면, 불 스티프닝은 경기 우려로 단기금리가 먼저 내리는 국면(침체 직전·초기에 자주 나타남), 베어 스티프닝은 장기금리(재정·물가·기간 프리미엄) 주도 상승, 불 플래트닝은 장기금리가 더 내려가는 안전자산 선호·성장 둔화 기대 국면입니다.</div></div>`;
+  return h;
+}
+function makeCurve(cv){
+  const C=D.curve; const pts=C.trail.map(p=>({x:p.d2,y:p.d10,d:p.date}));
+  const ext=Math.max(30,...pts.map(p=>Math.abs(p.x)),...pts.map(p=>Math.abs(p.y)))*1.2;
+  const bg={id:"curveBg",beforeDraw(ch){const {ctx,chartArea:a,scales:{x,y}}=ch; const X=v=>x.getPixelForValue(v),Y=v=>y.getPixelForValue(v);
+    const e=ext, cx=X(0), cy=Y(0); ctx.save();
+    const wedge=(poly,v,l,lx,ly,al)=>{ctx.fillStyle=css(v);ctx.beginPath();poly.forEach(([px,py],i)=>i?ctx.lineTo(X(px),Y(py)):ctx.moveTo(X(px),Y(py)));ctx.closePath();ctx.fill();ctx.fillStyle=css("--text-2");ctx.font="700 12px 'Noto Sans KR',sans-serif";ctx.textAlign=al;ctx.fillText(l,X(lx),Y(ly));};
+    wedge([[0,0],[-e,e],[e,e]],"--q-con","베어 스티프닝",0,e*0.92,"center");
+    wedge([[0,0],[e,e],[e,-e]],"--q-slow","베어 플래트닝",e*0.96,0,"right");
+    wedge([[0,0],[e,-e],[-e,-e]],"--q-rec","불 플래트닝",0,-e*0.96,"center");
+    wedge([[0,0],[-e,-e],[-e,e]],"--q-exp","불 스티프닝",-e*0.96,0,"left");
+    ctx.restore();}};
+  const col=css("--s1");
+  charts.push(new Chart(cv,{type:"scatter",data:{datasets:[{data:pts,showLine:true,borderColor:col,borderDash:[3,3],borderWidth:1.5,pointRadius:pts.map((_,i)=>i===pts.length-1?7:3),pointBackgroundColor:pts.map((_,i)=>i===pts.length-1?col:css("--surface")),pointBorderColor:col,pointBorderWidth:2,pointHoverRadius:8}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{backgroundColor:css("--surface"),titleColor:css("--text"),bodyColor:css("--text"),borderColor:css("--border"),borderWidth:1,callbacks:{title:it=>it[0].raw.d,label:it=>` 2년물 ${fmt(it.raw.x,0)}bp · 10년물 ${fmt(it.raw.y,0)}bp`}}},
+      scales:{x:{min:-ext,max:ext,title:{display:true,text:"2년물 변화(bp)",color:css("--text-2")},grid:{color:css("--grid")},ticks:{color:css("--text-2"),maxTicksLimit:7}},y:{min:-ext,max:ext,title:{display:true,text:"10년물 변화(bp)",color:css("--text-2")},grid:{color:css("--grid")},ticks:{color:css("--text-2"),maxTicksLimit:7}}}},plugins:[bg]}));
+}
 function radarHtml(){
   const R=D.radar; if(!R||!R.areas||!R.areas.length) return "";
   const vc=R.verdict==="위험 확산"?"--crit":R.verdict==="일부 영역 악화"?"--warn":"--good";
@@ -294,7 +322,7 @@ function quadrantChart(key, title, xl, yl){
 }
 function renderOverview(){
   const c=D.cycle||{}, us=c.us, kr=c.kr, st=c.stress, inf=c.inflation, liq=c.liquidity;
-  let h=radarHtml()+trendHtml()+`<div class="sec-title">경기순환 위치</div><div class="grid g-cycle">`;
+  let h=radarHtml()+trendHtml()+curveHtml()+`<div class="sec-title">경기순환 위치</div><div class="grid g-cycle">`;
   if(us) h+=`<div class="card"><div class="muted small">미국 경기 국면</div><div class="phase">${esc(us.phase)}</div><div class="muted">${esc(us.desc)}</div>
     <h4>성장 구성요소 (표준화 점수, 0=평균)</h4>${us.components.map(x=>`<div class="flag"><span style="flex:1">${esc(x.label)} <span class="muted small">${esc(x.date)}</span></span><b class="num ${x.z>=0?"up-good":"up-bad"}">${x.z>0?"+":""}${fmt(x.z,2)}</b></div>`).join("")}
     ${c.us_ref?`<h4>교차 확인 (독립 지표)</h4>${c.us_ref.oecd_cli?`<div class="flag"><span style="flex:1">OECD 선행지수 <span class="muted small">${esc(c.us_ref.oecd_cli.date)}</span></span><b class="num">${fmt(c.us_ref.oecd_cli.level,1)} · ${esc(c.us_ref.oecd_cli.phase)}</b></div>`:""}${c.us_ref.recpro?`<div class="flag"><span style="flex:1">침체확률 <span class="muted small">${esc(c.us_ref.recpro.date)}</span></span><b class="num">${fmt(c.us_ref.recpro.value,1)}%</b></div>`:""}`:""}
@@ -521,7 +549,7 @@ function afterRender(){
   // 지연 렌더링
   const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const cv=e.target;
     if(typeof Chart==="undefined"){ chartFail(cv,"그래프 라이브러리를 불러오지 못함(새로고침 해보세요)"); return; }
-    try{ if(cv.dataset.ids) makeChart(cv); else if(cv.dataset.quad) makeQuad(cv); else if(cv.dataset.corp) makeCorp(cv); else if(cv.dataset.auction) makeAuction(cv);}catch(err){console.error(err); chartFail(cv, err.message||String(err));} }),{rootMargin:"300px"});
+    try{ if(cv.dataset.ids) makeChart(cv); else if(cv.dataset.quad) makeQuad(cv); else if(cv.dataset.curve) makeCurve(cv); else if(cv.dataset.corp) makeCorp(cv); else if(cv.dataset.auction) makeAuction(cv);}catch(err){console.error(err); chartFail(cv, err.message||String(err));} }),{rootMargin:"300px"});
   document.querySelectorAll("canvas").forEach(c=>io.observe(c));
   document.querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>{ const el=document.getElementById("c_"+tr.dataset.id); if(el){el.scrollIntoView({behavior:"smooth",block:"center"}); el.animate([{outline:"2px solid "+css("--accent")},{outline:"2px solid transparent"}],{duration:1600});} else { activeTab=META[tr.dataset.id].cat; buildTabs(); render(); setTimeout(()=>{const e2=document.getElementById("c_"+tr.dataset.id); e2&&e2.scrollIntoView({block:"center"});},50);} });
   const add=$("#cmpAdd"); if(add) add.onchange=()=>{ if(add.value&&!cmpIds.includes(add.value)&&cmpIds.length<6){cmpIds.push(add.value); store.set("cmpIds",JSON.stringify(cmpIds));} render(); };

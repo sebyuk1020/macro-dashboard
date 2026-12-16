@@ -552,3 +552,35 @@ def trend(data: dict) -> list:
                     "high_1y": round(float(s.iloc[-252:].max()), 2), "low_1y": round(float(s.iloc[-252:].min()), 2),
                     "dd": round((px / float(s.iloc[-252:].max()) - 1) * 100, 1), "confirm": confirm})
     return out
+
+
+def curve(data: dict) -> dict:
+    """미국 국채 10Y-2Y 커브 변화 유형(불/베어 플래트닝·스티프닝). 기간별 금리 변화(bp)로 판정."""
+    if "ust2y" not in data or "ust10y" not in data:
+        return {}
+    df = pd.concat([data["ust2y"], data["ust10y"]], axis=1, keys=["y2", "y10"]).dropna()
+    df = df[df.index >= df.index[-1] - pd.Timedelta(days=800)]
+    if len(df) < 80:
+        return {}
+
+    def regime(d2, d10):
+        bear = (d2 + d10) / 2 > 0
+        flat = d10 - d2 < 0
+        return ("베어 " if bear else "불 ") + ("플래트닝" if flat else "스티프닝")
+
+    out = {"asof": df.index[-1].strftime("%Y-%m-%d"), "y2": round(float(df.y2.iloc[-1]), 2),
+           "y10": round(float(df.y10.iloc[-1]), 2), "windows": [], "trail": []}
+    for label, n in (("1주", 5), ("1개월", 21), ("3개월", 63), ("6개월", 126)):
+        d2 = float(df.y2.iloc[-1] - df.y2.iloc[-1 - n]) * 100
+        d10 = float(df.y10.iloc[-1] - df.y10.iloc[-1 - n]) * 100
+        out["windows"].append({"label": label, "d2": round(d2), "d10": round(d10), "ds": round(d10 - d2),
+                               "regime": regime(d2, d10)})
+    n = 21
+    for i in range(len(df) - 1, n, -5):
+        if len(out["trail"]) >= 30:
+            break
+        d2 = float(df.y2.iloc[i] - df.y2.iloc[i - n]) * 100
+        d10 = float(df.y10.iloc[i] - df.y10.iloc[i - n]) * 100
+        out["trail"].append({"date": df.index[i].strftime("%Y-%m-%d"), "d2": round(d2, 1), "d10": round(d10, 1)})
+    out["trail"].reverse()
+    return out
