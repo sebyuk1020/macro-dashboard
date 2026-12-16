@@ -511,14 +511,14 @@ def radar(data: dict, names: dict) -> dict:
     return {"areas": areas, "verdict": verdict, "n_worse": n_worse, "n_high": n_high, "n": n}
 
 
-# ---------------------------------------------------------------- 추세(50일선)
+# ---------------------------------------------------------------- 추세(60일선)
 TREND_ASSETS = [("kospi", "코스피", "px_kospi"), ("sox", "반도체(SOX)", "px_sox"), ("ewy", "한국 ETF(EWY)", "px_ewy"),
                 ("spx", "미국 S&P500", "px_spx"),
                 ("ixic", "나스닥 종합", "px_ixic"), ("ndx", "나스닥100(US Tech 100)", "px_ndx"), ("nvda", "엔비디아", "px_nvda")]
 
 
 def trend(data: dict) -> list:
-    """50일 이동평균 기준 추세 판정. 가격과 50일선의 위치 + 50일선 기울기(20일)로 4분류, 교차 후 경과일 표시."""
+    """60일 이동평균 기준 추세 판정. 가격과 60일선의 위치 + 60일선 기울기(20일)로 4분류, 교차 후 경과일 표시."""
     out = []
     for key, label, sid in TREND_ASSETS:
         s = data.get(sid)
@@ -527,27 +527,27 @@ def trend(data: dict) -> list:
         s = s.dropna()
         if len(s) < 220:
             continue
-        m50, m200 = s.rolling(50).mean(), s.rolling(200).mean()
-        px, a50, a200 = float(s.iloc[-1]), float(m50.iloc[-1]), float(m200.iloc[-1])
-        slope = float(m50.iloc[-1] / m50.iloc[-21] - 1) * 100
-        above = s > m50
+        m60, m200 = s.rolling(60).mean(), s.rolling(200).mean()
+        px, a60, a200 = float(s.iloc[-1]), float(m60.iloc[-1]), float(m200.iloc[-1])
+        slope = float(m60.iloc[-1] / m60.iloc[-21] - 1) * 100
+        above = s > m60
         chg = above.astype(int).diff().fillna(0) != 0
         last_x = chg[chg].index[-1] if chg.any() else s.index[0]
         days_since = int((above.iloc[::-1] == above.iloc[-1]).cumprod().sum())
-        if px >= a50 and slope >= 0:
-            state, note = "상승추세", "가격이 50일선 위, 50일선 상승"
-        elif px < a50 and slope < 0:
-            state, note = "하락추세", "가격이 50일선 아래, 50일선 하락"
-        elif px >= a50:
-            state, note = "반등 시도", "가격은 50일선 위지만 50일선은 아직 하락 중(추세 전환 미확정)"
+        if px >= a60 and slope >= 0:
+            state, note = "상승추세", "가격이 60일선 위, 60일선 상승"
+        elif px < a60 and slope < 0:
+            state, note = "하락추세", "가격이 60일선 아래, 60일선 하락"
+        elif px >= a60:
+            state, note = "반등 시도", "가격은 60일선 위지만 60일선은 아직 하락 중(추세 전환 미확정)"
         else:
-            state, note = "조정", "가격은 50일선 아래지만 50일선은 아직 상승 중"
-        # 전환 확인 조건: 최근 3거래일 종가가 모두 50일선 위 + 50일선 기울기 ≥ 0
+            state, note = "조정", "가격은 60일선 아래지만 60일선은 아직 상승 중"
+        # 전환 확인 조건: 최근 3거래일 종가가 모두 60일선 위 + 60일선 기울기 ≥ 0
         up3 = bool(above.iloc[-3:].all())
         confirm = {"price_above_3d": up3, "slope_up": slope >= 0, "above_200": px >= a200}
-        out.append({"id": key, "label": label, "price": round(px, 2), "ma50": round(a50, 2), "ma200": round(a200, 2),
-                    "dist50": round((px / a50 - 1) * 100, 1), "dist200": round((px / a200 - 1) * 100, 1),
-                    "slope50": round(slope, 1), "state": state, "note": note,
+        out.append({"id": key, "label": label, "price": round(px, 2), "ma60": round(a60, 2), "ma200": round(a200, 2),
+                    "dist60": round((px / a60 - 1) * 100, 1), "dist200": round((px / a200 - 1) * 100, 1),
+                    "slope60": round(slope, 1), "state": state, "note": note,
                     "days_in_state": days_since, "last_cross": last_x.strftime("%Y-%m-%d"),
                     "high_1y": round(float(s.iloc[-252:].max()), 2), "low_1y": round(float(s.iloc[-252:].min()), 2),
                     "dd": round((px / float(s.iloc[-252:].max()) - 1) * 100, 1), "confirm": confirm})
@@ -555,12 +555,14 @@ def trend(data: dict) -> list:
 
 
 def curve(data: dict) -> dict:
-    """미국 국채 10Y-2Y 커브 변화 유형(불/베어 플래트닝·스티프닝). 기간별 금리 변화(bp)로 판정."""
+    """미국 국채 수익률 곡선 스냅샷(만기별 금리)과 기간별 변화 유형(불/베어 플래트닝·스티프닝)."""
+    mats = [("3개월", "ust3m"), ("2년", "ust2y"), ("5년", "ust5y"), ("10년", "ust10y"), ("30년", "ust30y")]
+    mats = [(l, k) for l, k in mats if k in data]
     if "ust2y" not in data or "ust10y" not in data:
         return {}
-    df = pd.concat([data["ust2y"], data["ust10y"]], axis=1, keys=["y2", "y10"]).dropna()
+    df = pd.concat([data[k] for _, k in mats], axis=1, keys=[k for _, k in mats]).ffill().dropna()
     df = df[df.index >= df.index[-1] - pd.Timedelta(days=800)]
-    if len(df) < 80:
+    if len(df) < 140:
         return {}
 
     def regime(d2, d10):
@@ -568,19 +570,14 @@ def curve(data: dict) -> dict:
         flat = d10 - d2 < 0
         return ("베어 " if bear else "불 ") + ("플래트닝" if flat else "스티프닝")
 
-    out = {"asof": df.index[-1].strftime("%Y-%m-%d"), "y2": round(float(df.y2.iloc[-1]), 2),
-           "y10": round(float(df.y10.iloc[-1]), 2), "windows": [], "trail": []}
+    out = {"asof": df.index[-1].strftime("%Y-%m-%d"), "y2": round(float(df.ust2y.iloc[-1]), 2),
+           "y10": round(float(df.ust10y.iloc[-1]), 2), "mats": [l for l, _ in mats], "windows": [], "curves": []}
     for label, n in (("1주", 5), ("1개월", 21), ("3개월", 63), ("6개월", 126)):
-        d2 = float(df.y2.iloc[-1] - df.y2.iloc[-1 - n]) * 100
-        d10 = float(df.y10.iloc[-1] - df.y10.iloc[-1 - n]) * 100
+        d2 = float(df.ust2y.iloc[-1] - df.ust2y.iloc[-1 - n]) * 100
+        d10 = float(df.ust10y.iloc[-1] - df.ust10y.iloc[-1 - n]) * 100
         out["windows"].append({"label": label, "d2": round(d2), "d10": round(d10), "ds": round(d10 - d2),
                                "regime": regime(d2, d10)})
-    n = 21
-    for i in range(len(df) - 1, n, -5):
-        if len(out["trail"]) >= 30:
-            break
-        d2 = float(df.y2.iloc[i] - df.y2.iloc[i - n]) * 100
-        d10 = float(df.y10.iloc[i] - df.y10.iloc[i - n]) * 100
-        out["trail"].append({"date": df.index[i].strftime("%Y-%m-%d"), "d2": round(d2, 1), "d10": round(d10, 1)})
-    out["trail"].reverse()
+        out["curves"].append({"label": label + " 전", "date": df.index[-1 - n].strftime("%Y-%m-%d"),
+                              "y": [round(float(df[k].iloc[-1 - n]), 2) for _, k in mats]})
+    out["curves"].insert(0, {"label": "현재", "date": out["asof"], "y": [round(float(df[k].iloc[-1]), 2) for _, k in mats]})
     return out

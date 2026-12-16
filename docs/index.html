@@ -266,10 +266,10 @@ function spark(id){
 function trendHtml(){
   const T=D.trend; if(!T||!T.length) return "";
   const col=st=>st==="하락추세"?"var(--crit)":st==="상승추세"?"var(--good)":"var(--warn)";
-  let h=`<div class="sec-title">추세 (50일선 기준)</div><div class="card" style="margin-bottom:14px"><div class="muted small" style="margin-bottom:8px">판정: 가격과 50일선의 위치 + 50일선 기울기(20일). '반등 시도'는 가격이 50일선을 넘었지만 선이 아직 내려가는 상태로, 추세 전환 확정이 아닙니다. 전환 확인은 3일 연속 50일선 위 + 50일선 상승 + 업황·수급 동반 여부로 봅니다.</div>
-  <div class="tbl-wrap"><table><thead><tr><th>자산</th><th>상태</th><th class="num">현재가</th><th class="num">50일선 대비</th><th class="num">200일선 대비</th><th class="num">50일선 기울기</th><th class="num">고점 대비</th><th class="num">상태 지속</th></tr></thead><tbody>`;
+  let h=`<div class="sec-title">추세 (60일선 기준)</div><div class="card" style="margin-bottom:14px"><div class="muted small" style="margin-bottom:8px">판정: 가격과 60일선의 위치 + 60일선 기울기(20일). '반등 시도'는 가격이 60일선을 넘었지만 선이 아직 내려가는 상태로, 추세 전환 확정이 아닙니다. 전환 확인은 3일 연속 60일선 위 + 60일선 상승 + 업황·수급 동반 여부로 봅니다.</div>
+  <div class="tbl-wrap"><table><thead><tr><th>자산</th><th>상태</th><th class="num">현재가</th><th class="num">60일선 대비</th><th class="num">200일선 대비</th><th class="num">60일선 기울기</th><th class="num">고점 대비</th><th class="num">상태 지속</th></tr></thead><tbody>`;
   for(const t of T){
-    h+=`<tr><td>${esc(t.label)}</td><td><b style="color:${col(t.state)}" title="${esc(t.note)}">${esc(t.state)}</b></td><td class="num">${fmt(t.price,t.price>1000?0:1)}</td><td class="num">${t.dist50>0?"+":""}${t.dist50}%</td><td class="num">${t.dist200>0?"+":""}${t.dist200}%</td><td class="num">${t.slope50>0?"+":""}${t.slope50}%</td><td class="num">${t.dd}%</td><td class="num">${t.days_in_state}일 (교차 ${esc(t.last_cross)})</td></tr>`;
+    h+=`<tr><td>${esc(t.label)}</td><td><b style="color:${col(t.state)}" title="${esc(t.note)}">${esc(t.state)}</b></td><td class="num">${fmt(t.price,t.price>1000?0:1)}</td><td class="num">${t.dist60>0?"+":""}${t.dist60}%</td><td class="num">${t.dist200>0?"+":""}${t.dist200}%</td><td class="num">${t.slope60>0?"+":""}${t.slope60}%</td><td class="num">${t.dd}%</td><td class="num">${t.days_in_state}일 (교차 ${esc(t.last_cross)})</td></tr>`;
   }
   return h+`</tbody></table></div></div>`;
 }
@@ -277,29 +277,21 @@ function curveHtml(){
   const C=D.curve; if(!C||!C.windows) return "";
   const col=r=>r.startsWith("베어")?"var(--crit-ink)":"var(--good-ink)";
   const m1=C.windows[1];
-  let h=`<div class="sec-title">미국 금리 곡선 변화 (10Y−2Y)</div><div class="card" style="margin-bottom:14px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="phase" style="color:${col(m1.regime)}">${esc(m1.regime)}</span><span class="muted">최근 1개월 · 2년물 ${m1.d2>0?"+":""}${m1.d2}bp, 10년물 ${m1.d10>0?"+":""}${m1.d10}bp (현재 ${fmt(C.y2,2)}% / ${fmt(C.y10,2)}%, ${esc(C.asof)})</span></div>
-  <div style="height:300px;position:relative;margin-top:10px"><canvas data-curve="1"></canvas></div>
-  <div class="muted small" style="margin:6px 0 10px">가로 = 2년물 21거래일 변화(bp), 세로 = 10년물 21거래일 변화(bp). 점선 궤적은 5거래일 간격으로 이어진 최근 약 6개월, 큰 점이 최신입니다. 불 = 금리 하락, 베어 = 금리 상승(두 금리 변화의 평균 기준) · 플래트닝 = 10Y−2Y 축소, 스티프닝 = 확대.</div>
+  let h=`<div class="sec-title">미국 수익률 곡선 변화 (플래트닝·스티프닝)</div><div class="card" style="margin-bottom:14px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="phase" style="color:${col(m1.regime)}">${esc(m1.regime)}</span><span class="muted">최근 1개월 · 2년물 ${m1.d2>0?"+":""}${m1.d2}bp, 10년물 ${m1.d10>0?"+":""}${m1.d10}bp (현재 ${fmt(C.y2,2)}% / ${fmt(C.y10,2)}%, ${esc(C.asof)})</span></div>
+  <div style="height:320px;position:relative;margin-top:10px"><canvas data-curve="1"></canvas></div>
+  <div class="muted small" style="margin:6px 0 10px">가로 = 만기, 세로 = 금리(%). 진한 선이 현재 곡선, 옅은 선은 과거 곡선입니다. 2년물과 10년물 간격이 좁아지면 플래트닝, 벌어지면 스티프닝이고, 곡선 전체가 내려가면 불(금리 하락), 올라가면 베어(금리 상승)입니다. 불·베어는 2년물과 10년물 변화의 평균, 플래트닝·스티프닝은 10Y−2Y의 증감으로 판정했습니다.</div>
   <div class="tbl-wrap"><table><thead><tr><th>기간</th><th>유형</th><th class="num">2년물</th><th class="num">10년물</th><th class="num">10Y−2Y 변화</th></tr></thead><tbody>`;
   for(const w of C.windows) h+=`<tr><td>${esc(w.label)}</td><td><b style="color:${col(w.regime)}">${esc(w.regime)}</b></td><td class="num">${w.d2>0?"+":""}${w.d2}bp</td><td class="num">${w.d10>0?"+":""}${w.d10}bp</td><td class="num">${w.ds>0?"+":""}${w.ds}bp</td></tr>`;
   h+=`</tbody></table></div><div class="muted small" style="margin-top:8px">해석 참고: 베어 플래트닝은 연준 긴축·인상 기대로 단기금리가 더 오르는 국면, 불 스티프닝은 경기 우려로 단기금리가 먼저 내리는 국면(침체 직전·초기에 자주 나타남), 베어 스티프닝은 장기금리(재정·물가·기간 프리미엄) 주도 상승, 불 플래트닝은 장기금리가 더 내려가는 안전자산 선호·성장 둔화 기대 국면입니다.</div></div>`;
   return h;
 }
 function makeCurve(cv){
-  const C=D.curve; const pts=C.trail.map(p=>({x:p.d2,y:p.d10,d:p.date}));
-  const ext=Math.max(30,...pts.map(p=>Math.abs(p.x)),...pts.map(p=>Math.abs(p.y)))*1.2;
-  const bg={id:"curveBg",beforeDraw(ch){const {ctx,chartArea:a,scales:{x,y}}=ch; const X=v=>x.getPixelForValue(v),Y=v=>y.getPixelForValue(v);
-    const e=ext, cx=X(0), cy=Y(0); ctx.save();
-    const wedge=(poly,v,l,lx,ly,al)=>{ctx.fillStyle=css(v);ctx.beginPath();poly.forEach(([px,py],i)=>i?ctx.lineTo(X(px),Y(py)):ctx.moveTo(X(px),Y(py)));ctx.closePath();ctx.fill();ctx.fillStyle=css("--text-2");ctx.font="700 12px 'Noto Sans KR',sans-serif";ctx.textAlign=al;ctx.fillText(l,X(lx),Y(ly));};
-    wedge([[0,0],[-e,e],[e,e]],"--q-con","베어 스티프닝",0,e*0.92,"center");
-    wedge([[0,0],[e,e],[e,-e]],"--q-slow","베어 플래트닝",e*0.96,0,"right");
-    wedge([[0,0],[e,-e],[-e,-e]],"--q-rec","불 플래트닝",0,-e*0.96,"center");
-    wedge([[0,0],[-e,-e],[-e,e]],"--q-exp","불 스티프닝",-e*0.96,0,"left");
-    ctx.restore();}};
-  const col=css("--s1");
-  charts.push(new Chart(cv,{type:"scatter",data:{datasets:[{data:pts,showLine:true,borderColor:col,borderDash:[3,3],borderWidth:1.5,pointRadius:pts.map((_,i)=>i===pts.length-1?7:3),pointBackgroundColor:pts.map((_,i)=>i===pts.length-1?col:css("--surface")),pointBorderColor:col,pointBorderWidth:2,pointHoverRadius:8}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{backgroundColor:css("--surface"),titleColor:css("--text"),bodyColor:css("--text"),borderColor:css("--border"),borderWidth:1,callbacks:{title:it=>it[0].raw.d,label:it=>` 2년물 ${fmt(it.raw.x,0)}bp · 10년물 ${fmt(it.raw.y,0)}bp`}}},
-      scales:{x:{min:-ext,max:ext,title:{display:true,text:"2년물 변화(bp)",color:css("--text-2")},grid:{color:css("--grid")},ticks:{color:css("--text-2"),maxTicksLimit:7}},y:{min:-ext,max:ext,title:{display:true,text:"10년물 변화(bp)",color:css("--text-2")},grid:{color:css("--grid")},ticks:{color:css("--text-2"),maxTicksLimit:7}}}},plugins:[bg]}));
+  const C=D.curve; const vars=["--s1","--text-3","--s4","--s2","--s8"];
+  const ds=C.curves.map((c,i)=>{const col=i===0?css("--s1"):css(["--s3","--s4","--s2","--s8"][i-1]);return {label:`${c.label} (${c.date.slice(2)})`,data:c.y,borderColor:col,backgroundColor:col,borderWidth:i===0?3.5:1.8,borderDash:i===0?[]:[5,4],pointRadius:i===0?5:2.5,tension:0.25};});
+  charts.push(new Chart(cv,{type:"line",data:{labels:C.mats,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
+      plugins:{legend:{display:true,labels:{color:css("--text-2"),boxWidth:14,usePointStyle:false}},tooltip:{backgroundColor:css("--surface"),titleColor:css("--text"),bodyColor:css("--text"),borderColor:css("--border"),borderWidth:1,callbacks:{label:it=>` ${it.dataset.label}: ${fmt(it.raw,2)}%`}}},
+      scales:{x:{title:{display:true,text:"만기",color:css("--text-2")},grid:{color:css("--grid")},ticks:{color:css("--text-2")}},y:{title:{display:true,text:"금리 (%)",color:css("--text-2")},grid:{color:css("--grid")},ticks:{color:css("--text-2"),callback:v=>v.toFixed(2)}}}}}));
 }
 function radarHtml(){
   const R=D.radar; if(!R||!R.areas||!R.areas.length) return "";
@@ -630,7 +622,7 @@ function digest(){
   const L=[]; L.push(`[데이터 기준] ${kst(D.updated)} KST`);
   L.push("\n[경기순환 판단(규칙 기반)]"); L.push(JSON.stringify(D.cycle));
   if(D.radar&&D.radar.areas) { L.push("\n[위험 레이더] 영역|수준(3년 백분위 평균, 높을수록 위험)|3개월 방향|가장 악화된 지표"); L.push(`종합: ${D.radar.verdict} (악화 ${D.radar.n_worse}/${D.radar.n}개 영역)`); D.radar.areas.forEach(a=>L.push(`${a.label}|${a.score}(${a.level})|${a.direction}(${a.delta>0?"+":""}${a.delta})|${a.items.filter(i=>i.delta!=null).slice(0,3).map(i=>i.name+" "+(i.delta>0?"+":"")+i.delta).join(", ")}`)); }
-  if(D.trend&&D.trend.length){ L.push("\n[추세(50일선)] 자산|상태|50일선 대비|200일선 대비|50일선 기울기(20일)|고점 대비|상태 지속일"); D.trend.forEach(t=>L.push(`${t.label}|${t.state}|${t.dist50}%|${t.dist200}%|${t.slope50}%|${t.dd}%|${t.days_in_state}일`)); }
+  if(D.trend&&D.trend.length){ L.push("\n[추세(60일선)] 자산|상태|60일선 대비|200일선 대비|60일선 기울기(20일)|고점 대비|상태 지속일"); D.trend.forEach(t=>L.push(`${t.label}|${t.state}|${t.dist60}%|${t.dist200}%|${t.slope60}%|${t.dd}%|${t.days_in_state}일`)); }
   L.push("\n[자동 해석]"); for(const [k,v] of Object.entries(D.commentary||{})) if(v.length) L.push(`- ${k}: ${v.join(" ")}`);
   for(const [cat,label] of D.categories){
     L.push(`\n[${label}] 지표|최근값|단위|기준일|1개월 변화|3개월 변화|1년 변화|3년백분위|전체이력백분위(표본수)|신호  (변화: 끝에 %가 붙으면 변화율, 없으면 단위 그대로의 차이)`);
