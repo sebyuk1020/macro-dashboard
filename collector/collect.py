@@ -94,7 +94,7 @@ def update_history(name, new: dict):
     return len(merged) - len(old)
 
 
-def update_history_daily(name, new: dict):
+def update_history_daily(name, new: dict, dedupe_days: int = 0):
     """일 단위 키 누적. 이미 있는 날짜(수동 입력 포함)는 덮어쓰지 않는다."""
     os.makedirs(HIST, exist_ok=True)
     p = os.path.join(HIST, f"{name}.json")
@@ -102,7 +102,16 @@ def update_history_daily(name, new: dict):
     if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
             old = json.load(f)
-    merged = dict(sorted({**new, **old}.items()))
+    merged = dict(old)
+    for k, v in sorted(new.items()):
+        if k in merged:
+            continue
+        # 같은 값이 앞뒤 7일 안에 이미 있으면 재탕·날짜 오차로 보고 건너뛴다
+        if dedupe_days and any(abs((pd.Timestamp(k) - pd.Timestamp(ok)).days) <= dedupe_days
+                               and abs(v - ov) < 0.5 for ok, ov in merged.items()):
+            continue
+        merged[k] = v
+    merged = dict(sorted(merged.items()))
     with open(p, "w", encoding="utf-8") as f:
         json.dump(merged, f, ensure_ascii=False, indent=0)
     return len(merged) - len(old)
@@ -158,7 +167,7 @@ def main():
             log(f"history {name} 실패: {e}")
 
     try:
-        added = update_history_daily("softbank_cds", S.softbank_cds_news())
+        added = update_history_daily("softbank_cds", S.softbank_cds_news(), dedupe_days=7)
         log(f"history softbank_cds: 신규 {added}개")
     except Exception as e:  # noqa: BLE001
         log(f"history softbank_cds 실패: {e}")

@@ -791,7 +791,10 @@ def sec_fundamentals(ticker: str) -> dict:
     best = None
     if cands:
         latest = max(c.index.max() for c in cands.values())
-        near = {k: c for k, c in cands.items() if (latest - c.index.max()).days <= 100}
+        # DebtInstrumentCarryingAmount는 개별 채권 하나의 장부가일 수 있어(예: 오라클 10$bn) 총부채 후보가 있으면 제외한다
+        pool = {k: c for k, c in cands.items() if k != "DebtInstrumentCarryingAmount"} or cands
+        latest = max(c.index.max() for c in pool.values())
+        near = {k: c for k, c in pool.items() if (latest - c.index.max()).days <= 100}
         pick = max(near, key=lambda k: float(near[k].iloc[-1]))
         best = cands[pick]
         print(f"    (SEC {ticker} 부채 태그: {pick} 최근 {float(best.iloc[-1]):.1f}$bn, 후보 { {k: round(float(v.iloc[-1]),1) for k, v in cands.items()} })", flush=True)
