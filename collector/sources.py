@@ -768,16 +768,33 @@ def sec_fundamentals(ticker: str) -> dict:
             best = s
     if best is not None:
         out["capex_q"] = best
-    best = None
+    # 부채: 태그마다 보고 방식이 달라(총액 / 유동분만 / 비유동분만) 분기마다 값이 뒤섞이는 문제가 있었다.
+    # 후보 = 각 태그 단독 + (비유동 + 유동 합산). 가장 최신 분기를 가진 후보들 중 '값이 가장 큰 것'(= 총부채)을 고른다.
+    cands = {}
     for ns, tag in DEBT_TAGS:
         f = facts.get(ns, {}).get(tag)
         if not f:
             continue
-        s = _instant(_usd(f))
-        if s.empty:
-            continue
-        if best is None or s.index.max() > best.index.max():
-            best = s
+        s_ = _instant(_usd(f))
+        if not s_.empty:
+            cands[tag] = s_
+    for cur_tag in ("LongTermDebtCurrent", "DebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"):
+        nc, cu = cands.get("LongTermDebtNoncurrent"), facts.get("us-gaap", {}).get(cur_tag)
+        if nc is not None and cu:
+            c_ = _instant(_usd(cu))
+            if not c_.empty:
+                tot = (nc.reindex(nc.index.union(c_.index)).ffill(limit=0).add(c_, fill_value=0)).dropna()
+                tot = tot[tot.index.isin(nc.index)]
+                if not tot.empty:
+                    cands["합산:" + cur_tag] = tot
+                break
+    best = None
+    if cands:
+        latest = max(c.index.max() for c in cands.values())
+        near = {k: c for k, c in cands.items() if (latest - c.index.max()).days <= 100}
+        pick = max(near, key=lambda k: float(near[k].iloc[-1]))
+        best = cands[pick]
+        print(f"    (SEC {ticker} 부채 태그: {pick} 최근 {float(best.iloc[-1]):.1f}$bn, 후보 { {k: round(float(v.iloc[-1]),1) for k, v in cands.items()} })", flush=True)
     if best is not None:
         out["debt"] = best
     if not out:
@@ -1043,8 +1060,12 @@ def investing_history(url: str) -> dict:
 
 
 def softbank_cds_news() -> dict:
-    """뉴스 헤드라인에서 소프트뱅크그룹 5년 CDS(bp)를 뽑아 {YYYY-MM-DD: 값}(기사 날짜 기준)."""
-    out = {}
+    """뉴스 헤드라인에서 소프트뱅크그룹 5년 CDS(bp)를 뽑아 {YYYY-MM-DD: 값}.
+    기사에 적힌 시세 날짜('on December 5')가 있으면 그 날짜, 없으면 기사 날짜를 쓰고 주말은 직전 금요일로 당긴다.
+    같은 값이 여러 날 반복 보도되면(재탕 기사) 가장 이른 날짜 하나만 남긴다."""
+    mons = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july",
+                                         "august", "september", "october", "november", "december"], 1)}
+    found = []  # (date, value)
     for q in ("SoftBank 5-year CDS bps", "SoftBank credit default swap spread", "소프트뱅크 CDS 프리미엄"):
         try:
             items = google_news(q, lang="ko" if "소프트" in q else "en", days=60, n=40)
@@ -1058,6 +1079,26 @@ def softbank_cds_news() -> dict:
             if not m or not it.get("date"):
                 continue
             v = float(m.group(1))
-            if 50 <= v <= 1500:
-                out.setdefault(pd.Timestamp(it["date"]).strftime("%Y-%m-%d"), v)
+            if not 50 <= v <= 1500:
+                continue
+            pub = pd.Timestamp(it["date"]).tz_localize(None) if pd.Timestamp(it["date"]).tzinfo else pd.Timestamp(it["date"])
+            d = pub.normalize()
+            mm = re.search(r"\bon\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\b", text, re.I)
+            if mm:
+                try:
+                    cand = pd.Timestamp(year=pub.year, month=mons[mm.group(1).lower()], day=int(mm.group(2)))
+                    if cand > pub:
+                        cand = cand.replace(year=pub.year - 1)
+                    if 0 <= (pub - cand).days <= 10:
+                        d = cand
+                except Exception:  # noqa: BLE001
+                    pass
+            while d.weekday() >= 5:
+                d -= pd.Timedelta(days=1)
+            found.append((d, v))
+    out = {}
+    for d, v in sorted(found):
+        if any(abs(v - ov) < 0.5 and 0 < (d - pd.Timestamp(od)).days <= 14 for od, ov in out.items()):
+            continue  # 같은 값의 재탕 기사
+        out.setdefault(d.strftime("%Y-%m-%d"), v)
     return out
