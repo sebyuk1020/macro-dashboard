@@ -220,6 +220,17 @@ def main():
                         and (ps.index[-1] - s.index[-1]).days <= 7:
                     s = pd.concat([s, ps[ps.index > s.index[-1]]])
                     log(f"  ↺ {m['id']}: 이전 데이터의 최신값 {ps.index[-1].date()} 유지")
+            # 발표됐지만 공식 데이터에 아직 없는 정책금리 결정 반영(공식 시계열이 따라오면 자동 무시)
+            try:
+                with open(os.path.join(HIST, "policy_announced.json"), encoding="utf-8") as f_:
+                    ann = json.load(f_).get(m["id"], {})
+                for dk, rec in ann.items():
+                    dt = pd.Timestamp(dk)
+                    if dt > s.index[-1]:
+                        s = pd.concat([s, pd.Series([float(rec["value"])], index=[dt])])
+                        log(f"  ➕ {m['id']}: 발표 반영 {dk} → {rec['value']} ({rec.get('note','')[:40]})")
+            except FileNotFoundError:
+                pass
             data[m["id"]] = s
             status[m["id"]] = {"ok": True, "last": s.index[-1].strftime("%Y-%m-%d")}
         except Exception as e:  # noqa: BLE001
