@@ -226,7 +226,8 @@ def main():
                     ann = json.load(f_).get(m["id"], {})
                 for dk, rec in ann.items():
                     dt = pd.Timestamp(dk)
-                    if dt > s.index[-1]:
+                    if dt >= s.index[-1]:
+                        s = s[s.index < dt]  # 같은 날짜의 구(舊)값은 발표값으로 교체
                         s = pd.concat([s, pd.Series([float(rec["value"])], index=[dt])])
                         log(f"  ➕ {m['id']}: 발표 반영 {dk} → {rec['value']} ({rec.get('note','')[:40]})")
             except FileNotFoundError:
