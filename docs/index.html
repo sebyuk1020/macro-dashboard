@@ -209,7 +209,7 @@ async function load(){
 }
 
 // ---------- 탭
-function tabList(){ return [["overview","개요"], ["aisum","AI 종합분석"], ...D.categories, ["cb","중앙은행 회의"], ["compare","비교 차트"], ["status","데이터 상태"]]; }
+function tabList(){ return [["overview","개요"], ["aisum","AI 종합분석"], ...D.categories, ["pmi","S&P PMI"], ["cb","중앙은행 회의"], ["compare","비교 차트"], ["status","데이터 상태"]]; }
 function buildTabs(){
   const el=$("#tabs"); el.innerHTML="";
   for(const [k,label] of tabList()){
@@ -228,6 +228,7 @@ function render(){
   destroyCharts();
   const m=$("#main");
   if(activeTab==="overview") m.innerHTML=renderOverview();
+  else if(activeTab==="pmi") { m.innerHTML=`<div class="muted">불러오는 중…</div>`; renderPMI(m); return; }
   else if(activeTab==="aisum") { m.innerHTML=`<div class="muted">불러오는 중…</div>`; renderAI(m); return; }
   else if(activeTab==="cb") m.innerHTML=renderCB();
   else if(activeTab==="compare") m.innerHTML=renderCompare();
@@ -541,7 +542,7 @@ function afterRender(){
   // 지연 렌더링
   const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const cv=e.target;
     if(typeof Chart==="undefined"){ chartFail(cv,"그래프 라이브러리를 불러오지 못함(새로고침 해보세요)"); return; }
-    try{ if(cv.dataset.ids) makeChart(cv); else if(cv.dataset.quad) makeQuad(cv); else if(cv.dataset.curve) makeCurve(cv); else if(cv.dataset.corp) makeCorp(cv); else if(cv.dataset.auction) makeAuction(cv);}catch(err){console.error(err); chartFail(cv, err.message||String(err));} }),{rootMargin:"300px"});
+    try{ if(cv.dataset.ids) makeChart(cv); else if(cv.dataset.quad) makeQuad(cv); else if(cv.dataset.curve) makeCurve(cv); else if(cv.dataset.pmi) makePMI(cv); else if(cv.dataset.corp) makeCorp(cv); else if(cv.dataset.auction) makeAuction(cv);}catch(err){console.error(err); chartFail(cv, err.message||String(err));} }),{rootMargin:"300px"});
   document.querySelectorAll("canvas").forEach(c=>io.observe(c));
   document.querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>{ const el=document.getElementById("c_"+tr.dataset.id); if(el){el.scrollIntoView({behavior:"smooth",block:"center"}); el.animate([{outline:"2px solid "+css("--accent")},{outline:"2px solid transparent"}],{duration:1600});} else { activeTab=META[tr.dataset.id].cat; buildTabs(); render(); setTimeout(()=>{const e2=document.getElementById("c_"+tr.dataset.id); e2&&e2.scrollIntoView({block:"center"});},50);} });
   const add=$("#cmpAdd"); if(add) add.onchange=()=>{ if(add.value&&!cmpIds.includes(add.value)&&cmpIds.length<6){cmpIds.push(add.value); store.set("cmpIds",JSON.stringify(cmpIds));} render(); };
@@ -576,6 +577,47 @@ function mdToHtml(md){
   return out;
 }
 let aiIdx=null, aiSel=0;
+
+// ---------- S&P Global PMI 탭
+let pmiData=null;
+function pmiBest(){ // 월별로 확정치 우선, 없으면 속보치
+  const by={}; for(const r of pmiData.records){ (by[r.month]=by[r.month]||{})[r.type]=r; }
+  return Object.keys(by).sort().map(m=>({month:m, rec:by[m].final||by[m].flash, flash:!by[m].final, f:by[m].flash, c:by[m].final}));
+}
+function makePMI(cv){
+  const rows=pmiBest(); const labels=rows.map(r=>r.month);
+  const mk=(k,name,col)=>({label:name,data:rows.map(r=>r.rec.metrics[k].actual),borderColor:css(col),backgroundColor:css(col),borderWidth:2,pointRadius:rows.map(r=>r.flash?5:2.5),pointBackgroundColor:rows.map(r=>r.flash?css("--surface"):css(col)),pointBorderColor:css(col),pointBorderWidth:2,tension:0.2,spanGaps:true});
+  const ref={id:"ref50",afterDraw(ch){const {ctx,chartArea:a,scales:{y}}=ch;const Y=y.getPixelForValue(50);ctx.save();ctx.strokeStyle=css("--text-3");ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.left,Y);ctx.lineTo(a.right,Y);ctx.stroke();ctx.restore();}};
+  charts.push(new Chart(cv,{type:"line",data:{labels,datasets:[mk("composite","종합","--s1"),mk("manufacturing","제조업","--s3"),mk("services","서비스업","--s2")]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
+      plugins:{legend:{labels:{color:css("--text-2")}},tooltip:{backgroundColor:css("--surface"),titleColor:css("--text"),bodyColor:css("--text"),borderColor:css("--border"),borderWidth:1,callbacks:{title:it=>it[0].label+(rows[it[0].dataIndex].flash?" (속보치)":" (확정치)")}}},
+      scales:{x:{grid:{color:css("--grid")},ticks:{color:css("--text-2"),maxTicksLimit:10}},y:{grid:{color:css("--grid")},ticks:{color:css("--text-2")}}}},plugins:[ref]}));
+}
+async function renderPMI(m){
+  try{
+    if(!pmiData){ const r=await fetch("history/spglobal_pmi.json?"+Date.now()); if(!r.ok) throw new Error("파일 없음"); pmiData=await r.json(); }
+    const recs=pmiData.records, rows=pmiBest(); const last=recs[0];
+    const n=v=>v==null?"":(+v).toFixed(1);
+    const cell=(mt)=>{ if(!mt||mt.actual==null) return `<span class="muted">-</span>`; const sub=[mt.forecast!=null?`예 ${n(mt.forecast)}`:"",mt.prev!=null?`전 ${n(mt.prev)}`:""].filter(Boolean).join(" · ");
+      const diff=(mt.forecast!=null)?mt.actual-mt.forecast:null; const dc=diff==null?"":(diff<0?"var(--crit-ink)":"var(--good-ink)");
+      return `<b>${n(mt.actual)}</b>${diff!=null?` <span style="color:${dc};font-size:11px">${diff>0?"+":""}${diff.toFixed(1)}</span>`:""}<div class="muted small">${esc(sub)}</div>`; };
+    const lnk=r=>r.sources.map((u,i)=>/^https?:/.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${i+1}</a>`:"").join(" ");
+    const badge=t=>`<span style="padding:1px 6px;border-radius:8px;font-size:11px;border:1px solid var(--border);color:${t==="flash"?"var(--warn)":"var(--text-2)"}">${t==="flash"?"속보":"확정"}</span>`;
+    const lm=last.metrics, gap=(a,b)=>(a!=null&&b!=null)?(a-b):null;
+    let h=`<div class="sec-title">S&P Global 미국 PMI</div>
+    <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b>${esc(last.month)}월 ${badge(last.type)}</b><span class="muted small">발표 ${esc(last.release_date||"날짜 미확인")} · 50 이상 확장 · 괄호 아래 '예'=예상치, '전'=이전치, 색 숫자=예상 대비</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">${[["종합","composite"],["제조업","manufacturing"],["서비스업","services"]].map(([l,k])=>`<div><div class="muted small">${l}</div><div style="font-size:22px">${cell(lm[k])}</div></div>`).join("")}</div></div>
+    <div class="card" style="margin-bottom:14px"><h3>PMI 추이 (3년, 확정치 우선·속보치는 빈 점)</h3><div style="height:300px;position:relative"><canvas data-pmi="1"></canvas></div></div>
+    <div class="card" style="margin-bottom:14px"><h3>종합 분석 <span class="muted small">(${esc(pmiData.analysis_asof||"")} 작성)</span></h3><ul style="margin:6px 0 0 18px;line-height:1.6">${(pmiData.analysis||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`;
+    // 투입·판매물가 격차(숫자가 있는 달)
+    const pr=recs.filter(r=>r.metrics.input_prices.actual!=null||r.metrics.output_prices.actual!=null).sort((a,b)=>a.month<b.month?1:-1);
+    h+=`<div class="card" style="margin-bottom:14px"><h3>투입물가 − 판매물가 격차 (숫자가 확인된 달만)</h3><div class="tbl-wrap"><table><thead><tr><th>월</th><th>구분</th><th class="num">투입물가</th><th class="num">판매물가</th><th class="num">격차(투입−판매)</th><th>출처</th></tr></thead><tbody>${pr.map(r=>{const i=r.metrics.input_prices.actual,o=r.metrics.output_prices.actual,g=gap(i,o);return `<tr><td>${esc(r.month)}</td><td>${badge(r.type)}</td><td class="num">${n(i)||"-"}</td><td class="num">${n(o)||"-"}</td><td class="num">${g==null?"-":(g>0?"+":"")+g.toFixed(1)}</td><td>${lnk(r)}</td></tr>`}).join("")}</tbody></table></div><div class="muted small" style="margin-top:6px">격차가 +이면 비용 상승이 판매가 인상보다 커 마진이 눌린다는 뜻입니다. S&P는 가격 지수를 대부분 문구로만 공개해 숫자 확인이 어렵습니다. 최근 달의 문구는 아래 표의 '메모'에 있습니다.</div></div>`;
+    h+=`<div class="card"><h3>발표 내역 (최근순, ${recs.length}건)</h3><div class="tbl-wrap"><table><thead><tr><th>월</th><th>구분</th><th>발표일</th><th>종합</th><th>제조업</th><th>서비스업</th><th>제조업 생산</th><th>신규주문</th><th>투입물가</th><th>판매물가</th><th>출처</th></tr></thead><tbody>${recs.map(r=>`<tr title="${esc(r.note||"")}"><td>${esc(r.month)}</td><td>${badge(r.type)}</td><td>${esc(r.release_date||"")}</td><td>${cell(r.metrics.composite)}</td><td>${cell(r.metrics.manufacturing)}</td><td>${cell(r.metrics.services)}</td><td>${cell(r.metrics.mfg_output)}</td><td>${cell(r.metrics.new_orders)}</td><td>${cell(r.metrics.input_prices)}</td><td>${cell(r.metrics.output_prices)}</td><td>${lnk(r)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="muted small" style="margin-top:6px">빈칸 '-'은 보도에서 확인하지 못한 값입니다(추정하지 않음). 행에 마우스를 올리면 출처별 메모(문구로 보도된 가격·주문 내용, 출처 간 불일치)가 보입니다. 확정치의 '예'는 속보치를 그대로 쓴 경우가 많습니다.</div></div>`;
+    destroyCharts(); m.innerHTML=h; afterRender();
+  }catch(err){ m.innerHTML=`<div class="card muted">PMI 데이터를 불러오지 못했습니다: ${esc(err.message)}</div>`; }
+}
+
 async function renderAI(m){
   try{
     if(!aiIdx){ const r=await fetch("analysis/index.json?"+Date.now()); if(!r.ok) throw new Error("목록 없음"); aiIdx=await r.json(); }

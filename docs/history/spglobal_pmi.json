@@ -1,0 +1,3548 @@
+{
+"updated": "2026-12-18",
+"desc": "S&P Global 미국 PMI(뉴스 보도 수집). 확인하지 못한 값은 null(빈칸). type: flash=속보치, final=확정치. 가격지수는 대부분 문구로만 보도돼 숫자가 드묾(메모 참고)",
+"records": [
+{
+"month": "2026-12",
+"type": "flash",
+"release_date": "2026-12-16",
+"metrics": {
+"composite": {
+"prev": 53.7,
+"forecast": 54.9,
+"actual": 51.3
+},
+"manufacturing": {
+"prev": 53.8,
+"forecast": 54.0,
+"actual": 52.2
+},
+"services": {
+"prev": 53.8,
+"forecast": 54.5,
+"actual": 51.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://tradingeconomics.com/united-states/composite-pmi",
+"https://tradingeconomics.com/united-states/manufacturing-pmi",
+"https://www.fxempire.com/tools/economic-calendar/united-states/composite-pmi",
+"https://www.fxempire.com/tools/economic-calendar/united-states/services-pmi"
+],
+"note": "Composite 51.3 confirmed by TE and FXEmpire; mfg 52.2 (fcst 54) from TE only; services 51.7 from FXEmpire only. Composite/services forecasts from FXEmpire only. Words: mfg output fell modestly (first since May 2025), new orders weakest growth since Feb; input cost inflation accelerated for first time in 4 months; selling price inflation eased to 4-month low."
+},
+{
+"month": "2026-11",
+"type": "final",
+"release_date": "2026-12-03",
+"metrics": {
+"composite": {
+"prev": 55.9,
+"forecast": 54.6,
+"actual": 53.7
+},
+"manufacturing": {
+"prev": 54.9,
+"forecast": 54.5,
+"actual": 53.8
+},
+"services": {
+"prev": 56.1,
+"forecast": 54.7,
+"actual": 53.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-nov-537-vs-exp-546-prev-559",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-nov-538-vs-exp-547-prev-561",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-nov-538-vs-exp-545-prev-549",
+"https://investinglive.com/news/november-usa-final-s-p-global-pmi-53-8-vs-54-5-prelim/",
+"https://tradingeconomics.com/united-states/composite-pmi"
+],
+"note": "mfg final released 2026-12-01; services/composite final released 2026-12-03. Forecast = flash figure. Mfg prices words only: input cost inflation eased but among steepest in 4 years; output prices rose at one of fastest rates since late 2022; new orders slowest rise in 8 months; output joint-slowest growth since Feb."
+},
+{
+"month": "2026-11",
+"type": "flash",
+"release_date": "2026-11-23",
+"metrics": {
+"composite": {
+"prev": 55.9,
+"forecast": 55.6,
+"actual": 54.6
+},
+"manufacturing": {
+"prev": 54.9,
+"forecast": 54.9,
+"actual": 54.5
+},
+"services": {
+"prev": 57.9,
+"forecast": null,
+"actual": 54.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/s-p-global-us-services-november-flash-pmi-54-7-vs-55-7-expected/",
+"https://www.fxempire.com/tools/economic-calendar/united-states/composite-pmi",
+"https://www.fxempire.com/tools/economic-calendar/united-states/services-pmi"
+],
+"note": "Services forecast null: investinglive 55.7 vs FXEmpire 55.6. Composite forecast 55.6 FXEmpire only. Mfg forecast 54.9 from investinglive only (equals prev). Prev values are flash-based per investinglive (services 57.9 = Oct flash; final Oct 56.1). Prices: input cost and price pressures cooling (S&P commentary headline), no numbers."
+},
+{
+"month": "2026-10",
+"type": "final",
+"release_date": "2026-11-04",
+"metrics": {
+"composite": {
+"prev": 58.4,
+"forecast": 57.6,
+"actual": 55.9
+},
+"manufacturing": {
+"prev": null,
+"forecast": null,
+"actual": 54.9
+},
+"services": {
+"prev": 58.8,
+"forecast": 57.9,
+"actual": 56.1
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-oct-559-vs-exp-576-prev-584",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-oct-561-vs-exp-579-prev-588",
+"https://investinglive.com/news/us-final-october-s-p-global-services-pmi-56-1-vs-57-9-prelim/",
+"https://www.fxstreet.com/news/united-states-sp-global-composite-pmi-below-expectations-576-in-october-actual-559-202611041445",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-nov-538-vs-exp-545-prev-549"
+],
+"note": "release_date 2026-11-04 = composite (FXStreet URL stamp). Mfg final 54.9 seen only as 'Prev.' in Nov-final Newsquawk title; its release date not seen. Forecast = flash figure."
+},
+{
+"month": "2026-10",
+"type": "flash",
+"release_date": "2026-10-23",
+"metrics": {
+"composite": {
+"prev": 58.4,
+"forecast": 57.6,
+"actual": 57.6
+},
+"manufacturing": {
+"prev": 55.9,
+"forecast": 55.5,
+"actual": 56.0
+},
+"services": {
+"prev": 58.8,
+"forecast": 58.0,
+"actual": 57.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-oct-560-vs-exp-555-prev-559",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-flash-oct-576-prev-584",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-flash-oct-579-vs-exp-58-prev-588",
+"https://www.fxempire.com/tools/economic-calendar/united-states/composite-pmi"
+],
+"note": "Composite forecast 57.6 from FXEmpire only. Output prices in words: output-price index highest since August 2022 (digg/Reuters-syndicated headline, no number)."
+},
+{
+"month": "2026-09",
+"type": "final",
+"release_date": "2026-10-05",
+"metrics": {
+"composite": {
+"prev": 58.4,
+"forecast": 58.4,
+"actual": 58.4
+},
+"manufacturing": {
+"prev": null,
+"forecast": null,
+"actual": 55.9
+},
+"services": {
+"prev": null,
+"forecast": null,
+"actual": 58.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-sep-584-vs-exp-584-prev-584",
+"https://investinglive.com/news/s-p-global-composite-pmi-for-september-58-4-versus-58-4-preliminary/",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-oct-560-vs-exp-555-prev-559",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-oct-561-vs-exp-579-prev-588",
+"https://www.fxstreet.com/news/united-states-sp-global-composite-pmi-meets-forecasts-584-in-september-202610051345"
+],
+"note": "release_date 2026-10-05 = composite (FXStreet URL stamp). Mfg final 55.9 and services final 58.8 seen only as 'Prev.' in the October Newsquawk titles; their own release dates/prev/forecast not seen."
+},
+{
+"month": "2026-09",
+"type": "flash",
+"release_date": "2026-09-23",
+"metrics": {
+"composite": {
+"prev": null,
+"forecast": 55.2,
+"actual": 58.4
+},
+"manufacturing": {
+"prev": 53.9,
+"forecast": 53.6,
+"actual": 57.0
+},
+"services": {
+"prev": null,
+"forecast": 56.0,
+"actual": 58.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-sep-57-vs-exp-536-prev-539",
+"https://www.fxempire.com/tools/economic-calendar/united-states/composite-pmi",
+"https://www.fxempire.com/tools/economic-calendar/united-states/services-pmi",
+"https://www.fxstreet.com/news/united-states-sp-global-composite-pmi-registered-at-584-above-expectations-0-in-september-202609231346"
+],
+"note": "Composite/services forecasts and services actual from FXEmpire only; composite 58.4 confirmed by FXStreet/Newsquawk-final. Prev for composite/services not seen in flash sources."
+},
+{
+"month": "2026-08",
+"type": "final",
+"release_date": "2026-09-03",
+"metrics": {
+"composite": {
+"prev": 54.5,
+"forecast": 56.0,
+"actual": 56.0
+},
+"manufacturing": {
+"prev": 53.9,
+"forecast": 53.2,
+"actual": 53.9
+},
+"services": {
+"prev": 54.6,
+"forecast": 56.8,
+"actual": 56.5
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-aug-560-vs-exp-560-prev-545",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-aug-565-vs-exp-568-prev-546",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-aug-539-vs-exp-532-prev-539",
+"https://www.fxstreet.com/news/united-states-sp-global-composite-pmi-in-line-with-forecasts-56-in-august-202609031345"
+],
+"note": "release_date 2026-09-03 = composite (FXStreet URL stamp); services release date same-week, mfg final date not seen. Forecast = flash figure."
+},
+{
+"month": "2026-08",
+"type": "flash",
+"release_date": "2026-08-21",
+"metrics": {
+"composite": {
+"prev": 54.5,
+"forecast": 53.2,
+"actual": 56.0
+},
+"manufacturing": {
+"prev": 53.9,
+"forecast": 53.9,
+"actual": 53.2
+},
+"services": {
+"prev": null,
+"forecast": 54.0,
+"actual": 56.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-aug-532-vs-exp-539-prev-539",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-flash-aug-560-prev-545",
+"https://www.fxempire.com/tools/economic-calendar/united-states/composite-pmi",
+"https://www.fxempire.com/tools/economic-calendar/united-states/services-pmi"
+],
+"note": "Composite forecast 53.2 and services 56.8/fcst 54.0 from FXEmpire only. Services prev not seen in flash source. S&P commentary headline: hotter output growth, cooler inflation (no numbers)."
+},
+{
+"month": "2026-07",
+"type": "final",
+"release_date": "2026-08-05",
+"metrics": {
+"composite": {
+"prev": 51.9,
+"forecast": 53.6,
+"actual": 54.5
+},
+"manufacturing": {
+"prev": 53.9,
+"forecast": 53.8,
+"actual": 53.9
+},
+"services": {
+"prev": 51.2,
+"forecast": 53.6,
+"actual": 54.6
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-jul-545-vs-exp-536-prev-519",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-jul-546-vs-exp-536-prev-512",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-jul-539-vs-exp-538-prev-539",
+"https://www.fxstreet.com/news/united-states-sp-global-manufacturing-pmi-came-in-at-539-above-forecasts-538-in-july-202608031345",
+"https://www.fxstreet.com/news/united-states-sp-global-composite-pmi-came-in-at-545-above-forecasts-536-in-july-202608051345",
+"https://investinglive.com/news/s-p-global-manufacturing-pmi-final-for-july-53-9-vs-53-8-preliminary/"
+],
+"note": "mfg final released 2026-08-03; services/composite final released 2026-08-05 (dates from FXStreet URL stamps). Forecast = flash figure. Prices: S&P flash commentary says price pressures and supply delays intensify (no index numbers seen)."
+},
+{
+"month": "2026-07",
+"type": "flash",
+"release_date": "2026-07-24",
+"metrics": {
+"composite": {
+"prev": 51.9,
+"forecast": 52.3,
+"actual": 53.6
+},
+"manufacturing": {
+"prev": 53.9,
+"forecast": null,
+"actual": 53.8
+},
+"services": {
+"prev": null,
+"forecast": 51.5,
+"actual": 53.6
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-jul-538-vs-exp-545-prev-539",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-flash-jul-536-vs-exp-523-prev-519",
+"https://investinglive.com/news/the-july-flash-s-p-global-manufacturing-53-8-vs-54-3-estimate/",
+"https://www.fxempire.com/tools/economic-calendar/united-states/composite-pmi",
+"https://www.fxempire.com/tools/economic-calendar/united-states/services-pmi"
+],
+"note": "Mfg forecast null: Newsquawk 54.5 vs investinglive 54.3. Services 53.6/fcst 51.5 from FXEmpire only; services prev not seen in a flash source. Date from FXEmpire row."
+},
+{
+"month": "2026-06",
+"type": "final",
+"release_date": "2026-07-06",
+"metrics": {
+"composite": {
+"prev": 51.5,
+"forecast": 52.2,
+"actual": 51.9
+},
+"manufacturing": {
+"prev": 55.1,
+"forecast": 55.7,
+"actual": 53.9
+},
+"services": {
+"prev": null,
+"forecast": null,
+"actual": 51.2
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-sp-global-composite-index-for-june-519-versus-522-preliminary-and-515-last-month-20260706/",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-jun-519-vs-exp-522-prev-515",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-jun-539-vs-exp-557-prev-551",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-jul-546-vs-exp-536-prev-512"
+],
+"note": "release_date 2026-07-06 is composite (investinglive); mfg final date not seen. Services final not seen. Forecast = flash. Services final 51.2 seen only as 'Prev.' in the July-final Newsquawk title."
+},
+{
+"month": "2026-06",
+"type": "flash",
+"release_date": "2026-06-23",
+"metrics": {
+"composite": {
+"prev": 51.5,
+"forecast": 51.2,
+"actual": 52.2
+},
+"manufacturing": {
+"prev": 55.1,
+"forecast": 54.7,
+"actual": 55.7
+},
+"services": {
+"prev": 50.7,
+"forecast": 51.0,
+"actual": 51.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 57.7
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.cmegroup.com/education/events/econoday/671308",
+"https://investinglive.com/news/us-june-sp-global-flash-services-pmi-513-vs-510-20260623/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/0f8762edff954b619d90d12531497919"
+],
+"note": "Econoday table 'previous' is flash-based (comp 51.7, mfg 55.3, svc 50.9); final-based May values from Econoday narrative used for prev. Services 51.3 vs 51.0 confirmed by investinglive."
+},
+{
+"month": "2026-05",
+"type": "final",
+"release_date": "2026-06-03",
+"metrics": {
+"composite": {
+"prev": null,
+"forecast": null,
+"actual": 51.5
+},
+"manufacturing": {
+"prev": null,
+"forecast": null,
+"actual": 55.1
+},
+"services": {
+"prev": null,
+"forecast": 50.9,
+"actual": 50.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/may-us-sp-global-services-pmi-507-vs-509-prelim-20260603/",
+"https://www.cmegroup.com/education/events/econoday/671308",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-jun-519-vs-exp-522-prev-515",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-jun-539-vs-exp-557-prev-551"
+],
+"note": "release_date 2026-06-03 = services (investinglive). Composite 51.5 and mfg 55.1 are seen only as 'previous/May' values on the June Econoday page and June-final Newsquawk titles; their own release dates/prev not seen. Services forecast = prelim 50.9."
+},
+{
+"month": "2026-05",
+"type": "flash",
+"release_date": "2026-05-21",
+"metrics": {
+"composite": {
+"prev": 51.7,
+"forecast": 51.5,
+"actual": 51.7
+},
+"manufacturing": {
+"prev": 54.5,
+"forecast": 53.5,
+"actual": 55.3
+},
+"services": {
+"prev": 51.0,
+"forecast": null,
+"actual": 50.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.cmegroup.com/education/events/econoday/671307",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-flash-may-509-vs-exp-511-prev-510-low-494-high-516",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-flash-may-517-vs-exp-515-prev-517"
+],
+"note": "Econoday table 'previous' is flash-based (comp 52.0, mfg 54.0, svc 51.3); its text gives mfg prev 54.5 / svc 51.0. Services forecast null: Econoday 51.2 vs Newsquawk 51.1. Mfg actual/forecast only from Econoday (single source). Composite forecast 51.5 Newsquawk only."
+},
+{
+"month": "2026-04",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 50.3,
+"forecast": 52.0,
+"actual": 51.7
+},
+"manufacturing": {
+"prev": 52.3,
+"forecast": 54.0,
+"actual": 54.5
+},
+"services": {
+"prev": 49.8,
+"forecast": 51.3,
+"actual": 51.0
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-apr-517-vs-exp-520-prev-503",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-apr-510-vs-exp-513-prev-498",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-apr-545-vs-exp-540-prev-523"
+],
+"note": "Release dates not seen. Forecast = flash figure."
+},
+{
+"month": "2026-04",
+"type": "flash",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 50.3,
+"forecast": null,
+"actual": 52.0
+},
+"manufacturing": {
+"prev": 52.3,
+"forecast": 52.5,
+"actual": 54.0
+},
+"services": {
+"prev": 49.8,
+"forecast": 50.1,
+"actual": 51.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-apr-540-vs-exp-525-prev-523-low-50-high-54",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-flash-apr-513-vs-exp-501-prev-498-low-493-high-53",
+"https://www.cmegroup.com/education/events/econoday/671307",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-apr-517-vs-exp-520-prev-503"
+],
+"note": "Release date not seen. Composite flash 52.0 inferred only from other pages' references (Econoday May page 'previous' 52.0; Newsquawk April-final composite 'Exp 52.0'); no direct flash composite page seen. Composite forecast not seen."
+},
+{
+"month": "2026-03",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 51.9,
+"forecast": 51.4,
+"actual": 50.3
+},
+"manufacturing": {
+"prev": 51.6,
+"forecast": 52.4,
+"actual": 52.3
+},
+"services": {
+"prev": 51.7,
+"forecast": 51.1,
+"actual": 49.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-mar-503-vs-exp-514-prev-519",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-mar-498-vs-exp-511-prev-517",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-mar-523-vs-exp-524-prev-516"
+],
+"note": "Release dates not seen. Forecast = flash figure per Newsquawk 'Exp'."
+},
+{
+"month": "2026-03",
+"type": "flash",
+"release_date": "2026-03-24",
+"metrics": {
+"composite": {
+"prev": 51.9,
+"forecast": 50.5,
+"actual": 51.4
+},
+"manufacturing": {
+"prev": 51.6,
+"forecast": 51.0,
+"actual": 52.4
+},
+"services": {
+"prev": 51.7,
+"forecast": null,
+"actual": 51.1
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-mar-524-vs-exp-51-prev-516-low-505-high-522",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-flash-mar-511-vs-exp-517-prev-517-low-505-high-525",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-flash-mar-514-vs-exp-505-prev-519",
+"https://investinglive.com/news/us-march-sp-global-flash-services-pmi-511-vs-515-expected-20260324"
+],
+"note": "Services forecast null: Newsquawk 51.7 vs investinglive 51.5. Release date from investinglive URL."
+},
+{
+"month": "2026-02",
+"type": "final",
+"release_date": "2026-03-04",
+"metrics": {
+"composite": {
+"prev": 53.0,
+"forecast": 52.3,
+"actual": 51.9
+},
+"manufacturing": {
+"prev": null,
+"forecast": 51.2,
+"actual": 51.6
+},
+"services": {
+"prev": null,
+"forecast": 52.3,
+"actual": 51.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-feb-519-vs-exp-523-prev-53",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-feb-516-vs-exp-512-prev-512-rev-from-524",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-feb-517-vs-exp-523-prev-523-rev-from-527",
+"https://investinglive.com/news/sp-global-composite-pmi-final-519-versus-523-preliminary-20260304",
+"https://www.hl.co.uk/shares/stock-market-news/market-reports/s-and-p-global-us-services-pmi-cools-to-51.7-in-february"
+],
+"note": "release_date 2026-03-04 is composite/services (investinglive URL date); mfg final date not seen (likely 2026-03-02, unverified). Mfg/services prev null because Newsquawk titles are internally confusing ('Prev 51.2 rev from 52.4'; 'Prev 52.3 rev from 52.7'). Forecast = flash figure."
+},
+{
+"month": "2026-02",
+"type": "flash",
+"release_date": "2026-02-20",
+"metrics": {
+"composite": {
+"prev": 53.0,
+"forecast": null,
+"actual": 52.3
+},
+"manufacturing": {
+"prev": 52.4,
+"forecast": null,
+"actual": 51.2
+},
+"services": {
+"prev": 52.7,
+"forecast": 53.0,
+"actual": 52.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-feb-512-vs-exp-526-prev-524-low-519-high-535",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-flash-feb-523-vs-exp-53-prev-527-low-530-high-538",
+"https://www.cmegroup.com/education/events/econoday/671304",
+"https://investinglive.com/news/sp-global-composite-pmi-final-519-versus-523-preliminary-20260304"
+],
+"note": "Mfg forecast null: Newsquawk 52.6 vs Econoday 51.9. Econoday 'previous' = flash-based (comp 52.8, mfg 51.9); Newsquawk prev (final-based) used. Composite forecast not seen. Services fcst 53.0 from Newsquawk only."
+},
+{
+"month": "2026-01",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 52.7,
+"forecast": 52.8,
+"actual": 53.0
+},
+"manufacturing": {
+"prev": 51.9,
+"forecast": 51.9,
+"actual": 52.4
+},
+"services": {
+"prev": 52.5,
+"forecast": 52.5,
+"actual": 52.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-jan-53-vs-exp-528-prev-527",
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-final-jan-527-vs-exp-525-prev-525",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-final-jan-524-vs-exp-519-prev-519-rev-from-518",
+"https://investinglive.com/news/january-final-us-sp-global-manufacturing-pmi-524-vs-519-prelim-20260202"
+],
+"note": "mfg final released 2026-02-02 (from investinglive URL date); services/composite final release date not seen. Forecast = flash figure per Newsquawk 'Exp'. Mfg prev 51.9 'rev. from 51.8' as Newsquawk gives. MNI headline: inventory build helped upward revision in mfg PMI; S&P: mfg output surge despite subdued demand (no index values seen)."
+},
+{
+"month": "2026-01",
+"type": "flash",
+"release_date": "2026-01-23",
+"metrics": {
+"composite": {
+"prev": 52.7,
+"forecast": null,
+"actual": 52.8
+},
+"manufacturing": {
+"prev": 51.8,
+"forecast": null,
+"actual": 51.9
+},
+"services": {
+"prev": 52.5,
+"forecast": 52.8,
+"actual": 52.5
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.newsquawk.com/headlines/us-sp-global-services-pmi-flash-jan-525-vs-exp-528-prev-525",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-flash-jan-528-prev-527",
+"https://www.newsquawk.com/headlines/us-sp-global-manufacturing-pmi-flash-jan-519-vs-exp-52-prev-518",
+"https://www.fxstreet.com/news/us-sp-manufacturing-pmi-rises-to-519-services-pmi-holds-steady-at-525-202601231455",
+"https://www.cmegroup.com/education/events/econoday/671303",
+"https://tradingeconomics.com/united-states/composite-pmi/news/519716"
+],
+"note": "Mfg forecast null: Newsquawk/Econoday 52.0 vs FXStreet headline 52.1. Econoday 'previous' column shows flash-based Dec values (composite 53.0, services 52.9) vs 52.7/52.5 final used here. A TE fetch summary gave mfg 54.8 vs 53.6, which conflicts with 4 other sources and was ignored. Prices words only: input cost and selling price inflation elevated (tariffs), intensified in manufacturing, moderated in services."
+},
+{
+"month": "2025-12",
+"type": "final",
+"release_date": "2026-01-06",
+"metrics": {
+"composite": {
+"prev": 54.2,
+"forecast": 53.0,
+"actual": 52.7
+},
+"manufacturing": {
+"prev": 52.2,
+"forecast": null,
+"actual": 51.8
+},
+"services": {
+"prev": 54.1,
+"forecast": 52.9,
+"actual": 52.5
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 53.6
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-final-sp-global-services-pmi-525-vs-529-prelim-20260106",
+"https://tradingeconomics.com/united-states/composite-pmi/news/514834",
+"https://tradingeconomics.com/united-states/manufacturing-pmi/news/514062",
+"https://www.mnimarkets.com/articles/rise-in-manufacturing-pmi-activity-and-prices-moderated-at-year-end-1767365724381",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-dec-527-vs-exp-530-prev-542",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/0a129f6065114f30907f0b169122e1f3"
+],
+"note": "mfg final released 2026-01-02 (51.8, unchanged vs flash; TE + MNI); services/composite final released 2026-01-06. Forecast values for services/composite = flash figure (investinglive 'prelim'; Newsquawk 'Exp'), not an independent consensus. Prices in words only: mfg input cost inflation 11-month low but historically high; mfg selling prices weakest rise since early 2025; services input price inflation 7-month high (tariffs); mfg new orders fell (first in a year), output growth softest in 3 months."
+},
+{
+"month": "2025-12",
+"type": "flash",
+"release_date": "2025-12-16",
+"metrics": {
+"composite": {
+"prev": 54.2,
+"forecast": null,
+"actual": 53.0
+},
+"manufacturing": {
+"prev": 52.2,
+"forecast": 52.0,
+"actual": 51.8
+},
+"services": {
+"prev": 54.1,
+"forecast": 54.0,
+"actual": 52.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 53.0
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/sp-global-flash-manufacturing-pmi-december-518-versus-520-estimate-20251216",
+"https://tradingeconomics.com/united-states/composite-pmi/news/510412",
+"https://www.fxstreet.com/news/us-sp-global-manufacturing-pmi-declines-to-518-services-pmi-falls-to-529-in-december-202512161451",
+"https://www.newsquawk.com/headlines/us-sp-global-composite-pmi-final-dec-527-vs-exp-530-prev-542",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/7c38539749e84275b30a6c77cf2bc463"
+],
+"note": "Composite forecast not seen (Newsquawk final-release 'Exp' 53.0 = flash). Prices only in words: selling prices rose at one of steepest rates since mid-2022; firms passed on sharpest cost increase in just over 3 years (tariffs). New business smallest rise in 20 months; goods new orders fell for first time in a year (no index numbers)."
+},
+{
+"month": "2025-11",
+"type": "final",
+"release_date": "2025-12-03",
+"metrics": {
+"composite": {
+"prev": 54.6,
+"forecast": null,
+"actual": 54.2
+},
+"manufacturing": {
+"prev": 52.5,
+"forecast": null,
+"actual": 52.2
+},
+"services": {
+"prev": 54.8,
+"forecast": null,
+"actual": 54.1
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 54.4
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-sp-global-manufacturing-pmi-for-november-final-522-vs-519-last-month-20251201/",
+"https://investinglive.com/news/us-sp-global-services-pmi-for-november-541-versus-550-preliminary-20251203/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/7c38539749e84275b30a6c77cf2bc463"
+],
+"note": "mfg final released 2025-12-01 (page title says prior 51.9 which is the flash; bullet says down from 52.5; used 52.5, consistent with Oct final); services/composite final 2025-12-03 (prelim services 55.0, composite 54.8). Wording: mfg output fastest since August; new orders modest, slower than Oct; input price inflation elevated (tariffs, metals); selling price inflation eased to one of lowest of year."
+},
+{
+"month": "2025-11",
+"type": "flash",
+"release_date": "2025-11-21",
+"metrics": {
+"composite": {
+"prev": 54.6,
+"forecast": null,
+"actual": 54.8
+},
+"manufacturing": {
+"prev": 52.5,
+"forecast": 52.0,
+"actual": 51.9
+},
+"services": {
+"prev": 54.8,
+"forecast": 54.6,
+"actual": 55.0
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 53.6
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-november-sp-global-services-flash-pmi-550-vs-546-expected-20251121/",
+"https://investinglive.com/news/us-sp-global-services-pmi-for-november-541-versus-550-preliminary-20251203/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/7da582e151d74189902319ed1465da03"
+],
+"note": "Composite prev: flash page lists both 54.5 and 54.6; used 54.6 (matches Oct final and Nov final pages). Wording: mfg new order growth slower, record rise in finished goods stocks; input costs and selling prices rose at increased rates (composite)."
+},
+{
+"month": "2025-10",
+"type": "final",
+"release_date": "2025-11-05",
+"metrics": {
+"composite": {
+"prev": null,
+"forecast": null,
+"actual": 54.6
+},
+"manufacturing": {
+"prev": 52.0,
+"forecast": null,
+"actual": 52.5
+},
+"services": {
+"prev": 54.2,
+"forecast": null,
+"actual": 54.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 53.7
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-october-final-sp-global-manufacturing-pmi-525-vs-522-prelim-20251103/amp",
+"https://investinglive.com/news/us-october-final-sp-global-services-pmi-548-vs-552-prelim-20251105/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/7da582e151d74189902319ed1465da03"
+],
+"note": "mfg final released 2025-11-03 (page does not state year; prelim 52.2 matches the 2025-10-24 flash); services/composite final 2025-11-05 (prelim services 55.2, composite 54.8). No price/output/new-orders data on these pages."
+},
+{
+"month": "2025-10",
+"type": "flash",
+"release_date": "2025-10-24",
+"metrics": {
+"composite": {
+"prev": 53.9,
+"forecast": null,
+"actual": 54.8
+},
+"manufacturing": {
+"prev": 52.0,
+"forecast": 52.1,
+"actual": 52.2
+},
+"services": {
+"prev": 54.2,
+"forecast": 54.0,
+"actual": 55.2
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 52.8
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.cmegroup.com/education/events/econoday/636800",
+"https://tradingeconomics.com/united-states/composite-pmi/news/495969",
+"https://investinglive.com/news/us-october-final-sp-global-services-pmi-548-vs-552-prelim-20251105/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/eb6ffb6222214cbfbb42d44541c5ebbe"
+],
+"note": "Econoday table 'previous' shows flash values (composite 53.6, services 53.9); used final prior (composite 53.9 per TradingEconomics and Sep final page; services 54.2 per Oct final page). Forecasts from Econoday only (composite blank). Tradingeconomics page shows composite 54.8, mfg 52.2 (summary mislabeled final but published 2025-10-24). Services 55.2 corroborated by the Oct final page prelim. Wording: new business strongest rise of 2025; output prices slowest rise since April; input costs rose sharply (tariffs, wages)."
+},
+{
+"month": "2025-09",
+"type": "final",
+"release_date": "2025-10-03",
+"metrics": {
+"composite": {
+"prev": null,
+"forecast": null,
+"actual": 53.9
+},
+"manufacturing": {
+"prev": 53.0,
+"forecast": null,
+"actual": 52.0
+},
+"services": {
+"prev": 54.5,
+"forecast": null,
+"actual": 54.2
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 52.4
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-september-final-sp-global-manufacturing-pmi-520-vs-520-prelim-20251001/",
+"https://investinglive.com/news/us-september-final-global-services-pmi-542-vs-539-prelim-20251003/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/eb6ffb6222214cbfbb42d44541c5ebbe"
+],
+"note": "mfg final released 2025-10-01; services/composite final 2025-10-03 (services prelim 53.9, composite prelim 53.6). Wording: mfg output rose 4th month but lost momentum; mfg order book growth slowed; output charge inflation 8-month low (mfg); services input costs rose sharply again, services charges rose at slowest rate in 5 months."
+},
+{
+"month": "2025-09",
+"type": "flash",
+"release_date": "2025-09-23",
+"metrics": {
+"composite": {
+"prev": 54.6,
+"forecast": null,
+"actual": 53.6
+},
+"manufacturing": {
+"prev": 53.0,
+"forecast": 52.0,
+"actual": 52.0
+},
+"services": {
+"prev": 54.5,
+"forecast": 54.0,
+"actual": 53.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 52.1
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-september-flash-sp-global-services-pmi-539-vs-540-expected-20250923/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/b15622fa46c94d74af2bd879a1f8e72b"
+],
+"note": "Single source. Wording: ability to raise selling prices fell."
+},
+{
+"month": "2025-08",
+"type": "final",
+"release_date": "2025-09-04",
+"metrics": {
+"composite": {
+"prev": 55.1,
+"forecast": null,
+"actual": 54.6
+},
+"manufacturing": {
+"prev": 49.8,
+"forecast": null,
+"actual": 53.0
+},
+"services": {
+"prev": 55.7,
+"forecast": null,
+"actual": 54.5
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 55.2
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-august-sp-global-final-manufacturing-pmi-530-vs-533-prelim-20250902/",
+"https://investinglive.com/news/us-september-sp-global-final-services-pmi-545-vs-554-prelim-20250904/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/b15622fa46c94d74af2bd879a1f8e72b"
+],
+"note": "mfg final released 2025-09-02; services/composite 2025-09-04 (page headline says 'September' but covers August). Wording: mfg output strongest 3-month expansion since H1 2022; input cost inflation second-sharpest in 3 years; steep rise in services input costs."
+},
+{
+"month": "2025-08",
+"type": "flash",
+"release_date": "2025-08-21",
+"metrics": {
+"composite": {
+"prev": 55.1,
+"forecast": null,
+"actual": 55.4
+},
+"manufacturing": {
+"prev": 49.8,
+"forecast": 49.5,
+"actual": 53.3
+},
+"services": {
+"prev": null,
+"forecast": 54.2,
+"actual": 55.4
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 55.2
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-sp-global-manufacturing-pmi-533-versus-495-estimate-20250821/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/970a92b794eb4408b7b0a3df3073d275"
+],
+"note": "Single source; mfg prev 49.8 not labeled on page but matches July final. Wording: mfg new orders highest since Feb 2024; input prices steepest since May 2023; selling prices fastest since Aug 2022."
+},
+{
+"month": "2025-07",
+"type": "final",
+"release_date": "2025-08-05",
+"metrics": {
+"composite": {
+"prev": 52.9,
+"forecast": null,
+"actual": 55.1
+},
+"manufacturing": {
+"prev": 52.9,
+"forecast": null,
+"actual": 49.8
+},
+"services": {
+"prev": 52.9,
+"forecast": null,
+"actual": 55.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 51.3
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/sp-global-manufacturing-july-pmi-final-498-versus-495-preliminary-20250801/",
+"https://investinglive.com/news/sp-global-service-pmi-for-july-to-557-versus-552-preliminary-20250805/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/970a92b794eb4408b7b0a3df3073d275"
+],
+"note": "mfg final released 2025-08-01; services/composite 2025-08-05. Wording: mfg output growth marginal; new orders weakest rise of year; input inflation eased from June 3-year peak; selling prices second-largest rise since Nov 2022."
+},
+{
+"month": "2025-07",
+"type": "flash",
+"release_date": "2025-07-24",
+"metrics": {
+"composite": {
+"prev": 52.9,
+"forecast": null,
+"actual": 54.6
+},
+"manufacturing": {
+"prev": null,
+"forecast": 52.7,
+"actual": 49.5
+},
+"services": {
+"prev": 52.9,
+"forecast": 53.0,
+"actual": 55.2
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 51.2
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/sp-global-us-manufacturing-pmi-flash-495-versus-527-estimate-20250724/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/1af69f9287454749b8cf193c5acae2b0"
+],
+"note": "Single source; mfg prev not given. Wording: selling price rises among largest in 3 years; tariffs."
+},
+{
+"month": "2025-06",
+"type": "final",
+"release_date": "2025-07-03",
+"metrics": {
+"composite": {
+"prev": null,
+"forecast": null,
+"actual": 52.9
+},
+"manufacturing": {
+"prev": 52.0,
+"forecast": null,
+"actual": 52.9
+},
+"services": {
+"prev": 53.7,
+"forecast": null,
+"actual": 52.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 53.1
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-june-final-sp-global-manufacturing-pmi-529-vs-520-prelim-20250701/",
+"https://investinglive.com/news/us-june-sp-global-final-services-pmi-529-vs-531-prelim-20250703/",
+"https://investinglive.com/news/sp-global-service-pmi-for-july-to-557-versus-552-preliminary-20250805/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/1af69f9287454749b8cf193c5acae2b0"
+],
+"note": "mfg final released 2025-07-01; services/composite 2025-07-03. Composite final 52.9 is unclear on the June page but matches the 'prior 52.9' on the July final page. Wording: services price inflation second-highest in 2+ years; mfg tariffs push up input costs and output charges."
+},
+{
+"month": "2025-06",
+"type": "flash",
+"release_date": "2025-06-23",
+"metrics": {
+"composite": {
+"prev": 53.0,
+"forecast": null,
+"actual": 52.8
+},
+"manufacturing": {
+"prev": 52.0,
+"forecast": 51.0,
+"actual": 52.0
+},
+"services": {
+"prev": 53.7,
+"forecast": 53.0,
+"actual": 53.1
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 51.5
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/june-us-sp-global-services-pmi-531-vs-530-expected-20250623/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/39d3680103b24fa69e87a6bd87c758e0"
+],
+"note": "Single source. Wording: price pressures rose sharply, goods price rises at 3-year high; new orders still growing but weaker."
+},
+{
+"month": "2025-05",
+"type": "final",
+"release_date": "2025-06-04",
+"metrics": {
+"composite": {
+"prev": null,
+"forecast": null,
+"actual": 53.0
+},
+"manufacturing": {
+"prev": 50.2,
+"forecast": null,
+"actual": 52.0
+},
+"services": {
+"prev": null,
+"forecast": null,
+"actual": 53.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 49.4
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-sp-global-manufacturing-pmi-for-may-520-versus-523-preliminary-20250602/",
+"https://www.roic.ai/news/us-business-activity-expands-more-than-expected-in-may-services-lead-growth-06-04-2025",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/39d3680103b24fa69e87a6bd87c758e0"
+],
+"note": "mfg final released 2025-06-02; services/composite 2025-06-04 (services 53.7 vs 52.3 prelim headline seen in search listing of investinglive/forexlive URL dated 20250604; composite/services numbers read at roic.ai). Mfg prev 50.2 as page gives it (ambiguous 'April and March'). Wording: mfg output fell slightly 3rd month; new orders strongest in 3 months; input inflation 3-month low; factory-gate prices fastest since Nov 2022."
+},
+{
+"month": "2025-05",
+"type": "flash",
+"release_date": "2025-05-22",
+"metrics": {
+"composite": {
+"prev": 51.2,
+"forecast": null,
+"actual": 52.1
+},
+"manufacturing": {
+"prev": 50.7,
+"forecast": 50.1,
+"actual": 52.3
+},
+"services": {
+"prev": null,
+"forecast": 50.8,
+"actual": 52.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 50.7
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-may-sp-global-flash-services-pmi-523-vs-508-expected-20250522/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/730109510e164e5489ff0a326463f6ab"
+],
+"note": "Services prev null: page gives 51.4 unlabeled (April final services was 50.8). Composite prev 51.2 as given by page. Wording: average charges rose fastest since Aug 2022 (tariffs)."
+},
+{
+"month": "2025-04",
+"type": "final",
+"release_date": "2025-05-05",
+"metrics": {
+"composite": {
+"prev": 53.5,
+"forecast": null,
+"actual": 50.6
+},
+"manufacturing": {
+"prev": null,
+"forecast": null,
+"actual": 50.2
+},
+"services": {
+"prev": 54.4,
+"forecast": null,
+"actual": 50.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 49.6
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-april-sp-global-final-services-pmi-508-vs-514-prelim-20250505/",
+"https://investinglive.com/news/april-us-sp-global-manufacturing-pmi-502-vs-507-prelim-20250501/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/730109510e164e5489ff0a326463f6ab"
+],
+"note": "mfg final released 2025-05-01 (50.2 vs 50.7 prelim; page summary bullets garble prior/prelim, headline used; mfg prev null); services/composite final 2025-05-05. Wording: factory output fell 2nd successive month; mfg export orders slump; input costs rose sharply (tariffs, weaker dollar), manufacturers raising selling prices; services price inflation eased to weakest of 2025."
+},
+{
+"month": "2025-04",
+"type": "flash",
+"release_date": "2025-04-23",
+"metrics": {
+"composite": {
+"prev": 53.5,
+"forecast": null,
+"actual": 51.2
+},
+"manufacturing": {
+"prev": 50.2,
+"forecast": 49.1,
+"actual": 50.7
+},
+"services": {
+"prev": 54.4,
+"forecast": 52.5,
+"actual": 51.4
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 50.2
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/sp-global-manufacturing-pmi-for-april-507-versus-491-estimate-20250423/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/9ee36c52b8a649adada211c1842512be"
+],
+"note": "Single source. Wording: selling prices fastest rise in over a year; mfg prices steepest in nearly 2.5 years."
+},
+{
+"month": "2025-03",
+"type": "final",
+"release_date": "2025-04-03",
+"metrics": {
+"composite": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"manufacturing": {
+"prev": 49.8,
+"forecast": null,
+"actual": null
+},
+"services": {
+"prev": 51.0,
+"forecast": null,
+"actual": 54.4
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 48.6
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-sp-global-march-manufacturing-pmi-502-vs-498-prior-20250401/",
+"https://investinglive.com/news/us-march-sp-global-final-services-pmi-544-vs-543-prelim-20250403/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/9ee36c52b8a649adada211c1842512be"
+],
+"note": "mfg final released 2025-04-01; services final 2025-04-03. Mfg final actual null: headline says 50.2, page summary says 50.3 (conflict; the 'prior 49.8' is the flash). Composite final not given. Wording: mfg output fell first time in 3 months; order books depleted; tariffs drove input costs to highest since mid-2022."
+},
+{
+"month": "2025-03",
+"type": "flash",
+"release_date": "2025-03-24",
+"metrics": {
+"composite": {
+"prev": 51.6,
+"forecast": null,
+"actual": 53.5
+},
+"manufacturing": {
+"prev": 52.7,
+"forecast": 51.7,
+"actual": 49.8
+},
+"services": {
+"prev": 51.0,
+"forecast": 50.8,
+"actual": 54.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/sp-global-us-march-flash-services-pmi-543-vs-508-expected-20250324/"
+],
+"note": "Single source. Wording: input costs rose at sharpest rate in 23 months."
+},
+{
+"month": "2025-02",
+"type": "final",
+"release_date": "2025-03-05",
+"metrics": {
+"composite": {
+"prev": 52.7,
+"forecast": null,
+"actual": 51.6
+},
+"manufacturing": {
+"prev": 51.2,
+"forecast": null,
+"actual": 52.7
+},
+"services": {
+"prev": 52.9,
+"forecast": null,
+"actual": 51.0
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-february-final-sp-global-manufacturing-pmi-527-vs-516-prelim-20250303/",
+"https://investinglive.com/news/us-february-sp-global-final-services-index-510-vs-497-prelim-20250305"
+],
+"note": "mfg final released 2025-03-03; services/composite final 2025-03-05. Flash: mfg 51.6, services 49.7, composite 50.4. Wording: mfg output strongest since May 2022; mfg new orders best in a year; input costs spiked; factory gate inflation strongest in two years; services sharp rise in costs."
+},
+{
+"month": "2025-02",
+"type": "flash",
+"release_date": "2025-02-21",
+"metrics": {
+"composite": {
+"prev": 52.7,
+"forecast": null,
+"actual": 50.4
+},
+"manufacturing": {
+"prev": 51.2,
+"forecast": null,
+"actual": 51.6
+},
+"services": {
+"prev": 52.9,
+"forecast": 53.0,
+"actual": 49.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 53.8
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/sp-global-us-february-flash-services-pmi-497-vs-530-expected-20250221/",
+"https://www.cmegroup.com/education/events/econoday/636792",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/c3a10cc3461d4d8aa1758082292e7358"
+],
+"note": "Mfg forecast conflict: investinglive 51.5 vs Econoday 51.3 (null). Econoday table 'previous' (mfg 50.1, services 52.8, composite 52.4) is the January flash; text and investinglive give 51.2/52.9/52.7 (used). Wording: new order growth weakened sharply; input costs spiked; services output prices near 5-year low."
+},
+{
+"month": "2025-01",
+"type": "final",
+"release_date": "2025-02-05",
+"metrics": {
+"composite": {
+"prev": 55.4,
+"forecast": null,
+"actual": 52.7
+},
+"manufacturing": {
+"prev": null,
+"forecast": null,
+"actual": 51.2
+},
+"services": {
+"prev": 56.8,
+"forecast": null,
+"actual": 52.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 51.8
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-january-final-sp-global-manufacturing-pmi-512-vs-501-prior-20250203/",
+"https://investinglive.com/news/us-sp-global-final-january-services-pmi-529-vs-528-prelim-20250205/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/c3a10cc3461d4d8aa1758082292e7358"
+],
+"note": "mfg final released 2025-02-03; services/composite final 2025-02-05. Mfg prev null: page headline says prior 50.1 (that is the flash) while its summary says 49.4. Flash: mfg 50.1, services 52.8, composite 52.4. Wording: mfg new export orders fell; mfg input cost and selling price inflation rates rose."
+},
+{
+"month": "2025-01",
+"type": "flash",
+"release_date": "2025-01-24",
+"metrics": {
+"composite": {
+"prev": 55.4,
+"forecast": null,
+"actual": 52.4
+},
+"manufacturing": {
+"prev": 49.4,
+"forecast": 49.7,
+"actual": 50.1
+},
+"services": {
+"prev": 56.8,
+"forecast": 56.5,
+"actual": 52.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 50.2
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-january-sp-global-flash-services-pmi-528-vs-565-expected-20250124",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/93dcd42e0e5f44d3899605d537b6c350"
+],
+"note": "Single source for numbers. Wording: composite input costs and selling prices rose at fastest rates in four months."
+},
+{
+"month": "2024-12",
+"type": "final",
+"release_date": "2025-01-06",
+"metrics": {
+"composite": {
+"prev": 54.9,
+"forecast": null,
+"actual": 55.4
+},
+"manufacturing": {
+"prev": 49.7,
+"forecast": null,
+"actual": 49.4
+},
+"services": {
+"prev": 56.1,
+"forecast": null,
+"actual": 56.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 47.7
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-december-sp-global-manufacturing-pmi-494-vs-497-prior-20250102/",
+"https://investinglive.com/news/us-december-sp-global-final-services-pmi-568-vs-585-prelim-20250106/",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/93dcd42e0e5f44d3899605d537b6c350"
+],
+"note": "mfg final released 2025-01-02; services/composite final released 2025-01-06. Flash: composite 56.6, mfg 48.3, services 58.5. Wording: mfg output fell to 18-month low; mfg new orders decline accelerated; mfg input cost inflation highest since August; services cost inflation 11-month low (composite)."
+},
+{
+"month": "2024-12",
+"type": "flash",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 54.9,
+"forecast": null,
+"actual": 56.6
+},
+"manufacturing": {
+"prev": 49.7,
+"forecast": 49.6,
+"actual": 48.3
+},
+"services": {
+"prev": 56.1,
+"forecast": 55.9,
+"actual": 58.5
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 46.0
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.babypips.com/news/headline-us-flash-pmis-show-growth-acceleration-despite-manufacturing-weakness-in-december-2024-12-17",
+"https://www.aol.com/finance/us-economic-output-grows-fastest-155848954.html",
+"https://cmegroup.com/education/events/econoday/2024/12/feed636838.html",
+"https://www.pmi.spglobal.com/Public/Home/PressRelease/8537676804634a8b9243c2911f2243a1"
+],
+"note": "Release date not confirmed in sources. Composite forecast: AOL 55.1 vs Econoday 54.6 (conflict, null). Econoday 'previous' column (composite 55.3, mfg 48.8, services 57.0) differs from prev values in babypips/AOL (54.9/49.7/56.1; also match Dec final page); used the latter. Mfg and services forecasts from Econoday only. Wording only: mfg output steepest fall since May 2020 (babypips); mfg new orders fell 6th month; mfg input costs spiked; services input cost growth slowest in ~4.5 yrs; selling price inflation lowest since June 2020."
+},
+{
+"month": "2024-11",
+"type": "final",
+"release_date": "2024-12-04",
+"metrics": {
+"composite": {
+"prev": 54.1,
+"forecast": null,
+"actual": 54.9
+},
+"manufacturing": {
+"prev": 48.5,
+"forecast": null,
+"actual": 49.7
+},
+"services": {
+"prev": 55.0,
+"forecast": null,
+"actual": 56.1
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-november-sp-global-final-services-pmi-561-vs-570-prelim-20241204",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Services final 56.1 vs 57.0 prelim (investinglive headline). Mfg/composite finals from mql5 only. Mfg final release date not seen."
+},
+{
+"month": "2024-11",
+"type": "flash",
+"release_date": "2024-11-22",
+"metrics": {
+"composite": {
+"prev": 54.1,
+"forecast": null,
+"actual": 55.3
+},
+"manufacturing": {
+"prev": 48.5,
+"forecast": 48.8,
+"actual": 48.8
+},
+"services": {
+"prev": 55.0,
+"forecast": null,
+"actual": 57.0
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 46.3
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 58.2,
+"forecast": null,
+"actual": 56.7
+},
+"output_prices": {
+"prev": 52.1,
+"forecast": null,
+"actual": 50.8
+}
+},
+"sources": [
+"https://investing.com/news/economy-news/us-business-activity-gauge-rises-to-31month-high-in-november-3737442",
+"https://www.cmegroup.com/education/events/econoday/2024/11/feed594690.html"
+],
+"note": "Prev = Oct finals (composite 54.1, mfg 48.5, services 55.0). Mfg forecast 48.8 from Econoday only; services forecast disagrees (Reuters/Investing 55.2 vs Econoday 55.1) so null. Mfg output 46.3 (fell 2.9) per Econoday. new_orders 54.9 (prev 52.8) is composite/private-business, not mfg-specific, so null. Input 56.7 (prev 58.2), output 50.8 (prev 52.1)."
+},
+{
+"month": "2024-10",
+"type": "final",
+"release_date": "2024-11-05",
+"metrics": {
+"composite": {
+"prev": 54.0,
+"forecast": null,
+"actual": 54.1
+},
+"manufacturing": {
+"prev": 47.3,
+"forecast": null,
+"actual": 48.5
+},
+"services": {
+"prev": 55.2,
+"forecast": null,
+"actual": 55.0
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-sp-global-final-october-manufacturing-pmi-485-vs-478-prelim-20241101/amp",
+"https://investinglive.com/news/us-sp-global-october-final-services-pmi-550-vs-553-prelim-20241105",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. mfg final released 2024-11-01; services/composite final released 2024-11-05. mfg final released 2024-11-01 (48.5 vs 47.8 prelim; prev 47.3); services/composite final released 2024-11-05 (services 55.0 vs 55.3 prelim per headline). Composite 54.1 final from mql5 and cited as prev in Investing.com Nov flash article. Dates inferred from URL date stamps."
+},
+{
+"month": "2024-10",
+"type": "flash",
+"release_date": "2024-10-24",
+"metrics": {
+"composite": {
+"prev": 54.0,
+"forecast": null,
+"actual": 54.3
+},
+"manufacturing": {
+"prev": 47.3,
+"forecast": null,
+"actual": 47.8
+},
+"services": {
+"prev": 55.2,
+"forecast": 55.0,
+"actual": 55.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 48.8
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 58.8,
+"forecast": null,
+"actual": 58.1
+},
+"output_prices": {
+"prev": 54.6,
+"forecast": null,
+"actual": 51.6
+}
+},
+"sources": [
+"https://www.kitco.com/news/off-the-wire/2024-10-24/us-business-activity-rises-october-price-pressures-easing",
+"https://www.cmegroup.com/education/events/econoday/2024/10/feed594689.html"
+],
+"note": "Prev = Sept finals (composite 54.0, mfg 47.3, services 55.2). Mfg forecast disagrees (Reuters 47.5 vs Econoday 47.6) so null; services forecast 55.0 consistent. Mfg output 48.8 (rose 0.9) per Econoday. new_orders 54.2 (prev 52.5) is composite/private-business, not mfg-specific, so null. Input 58.1 (prev 58.8), output 51.6 (prev 54.6)."
+},
+{
+"month": "2024-09",
+"type": "final",
+"release_date": "2024-10-03",
+"metrics": {
+"composite": {
+"prev": 54.6,
+"forecast": null,
+"actual": 54.0
+},
+"manufacturing": {
+"prev": 47.9,
+"forecast": null,
+"actual": 47.3
+},
+"services": {
+"prev": 55.7,
+"forecast": null,
+"actual": 55.2
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-september-final-sp-global-services-pmi-552-vs-554-prelim-20241003",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Services final 55.2 vs 55.4 prelim (investinglive headline). Mfg/composite finals from mql5 only (also cited as prev in Kitco Oct flash: mfg 47.3, composite 54.0). Mfg final release date not seen."
+},
+{
+"month": "2024-09",
+"type": "flash",
+"release_date": "2024-09-23",
+"metrics": {
+"composite": {
+"prev": 54.6,
+"forecast": 53.0,
+"actual": 54.4
+},
+"manufacturing": {
+"prev": 47.9,
+"forecast": 48.5,
+"actual": 47.0
+},
+"services": {
+"prev": 55.7,
+"forecast": 55.2,
+"actual": 55.4
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 48.9
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 57.8,
+"forecast": null,
+"actual": 59.1
+},
+"output_prices": {
+"prev": 52.9,
+"forecast": null,
+"actual": 54.7
+}
+},
+"sources": [
+"https://www.kitco.com/news/off-the-wire/2024-09-23/us-business-activity-steady-september-price-pressures-pick",
+"https://www.cmegroup.com/education/events/econoday/2024/09/feed594688.html"
+],
+"note": "Prev = August finals per Kitco. Forecasts mfg 48.5 and services 55.2 agree in both sources; composite forecast 53.0 from Econoday only. Mfg output 48.9 (rose 0.7) per Econoday. new_orders 52.4 (prev 53.0) is composite/private-business, not mfg-specific, so null. Input 59.1 (prev 57.8, one-year high), output 54.7 (prev 52.9)."
+},
+{
+"month": "2024-08",
+"type": "final",
+"release_date": "2024-09-05",
+"metrics": {
+"composite": {
+"prev": 54.3,
+"forecast": null,
+"actual": 54.6
+},
+"manufacturing": {
+"prev": 49.6,
+"forecast": null,
+"actual": 47.9
+},
+"services": {
+"prev": 55.0,
+"forecast": null,
+"actual": 55.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-august-final-sp-global-services-pmi-aug-557-vs-552-prelim-20240905",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Services final 55.7 vs 55.2 prelim (investinglive headline). Mfg/composite finals from mql5 only; Mfg final 47.9 also cited as prev in Kitco's Sept flash article, composite 54.6 likewise. Mfg final release date not seen."
+},
+{
+"month": "2024-08",
+"type": "flash",
+"release_date": "2024-08-22",
+"metrics": {
+"composite": {
+"prev": 54.3,
+"forecast": null,
+"actual": 54.1
+},
+"manufacturing": {
+"prev": 49.6,
+"forecast": 49.5,
+"actual": 48.0
+},
+"services": {
+"prev": 55.0,
+"forecast": 54.0,
+"actual": 55.2
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": 47.8
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://www.cmegroup.com/education/events/econoday/2024/08/feed594687.html",
+"https://fxstreet.com/news/us-sp-global-pmis-seen-broadly-unchanged-in-august-signaling-moderate-economic-expansion-202408220800",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi"
+],
+"note": "Release date taken from FXStreet URL timestamp. Econoday: forecasts composite 53.3, mfg 49.5, services 54.0; mfg output 47.8 (14-month low). Econoday text prev: mfg 49.6, services 55.0 (July finals); composite prev 54.3 = July final per mql5 (Econoday table shows 55.0 = July flash). A moomoo headline snippet said composite est 53.5 (differs from Econoday 53.3) so composite forecast null. Price indices and new orders: no numbers found (Yahoo Aug page fetched was the 2025 release, ignored)."
+},
+{
+"month": "2024-07",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 54.8,
+"forecast": null,
+"actual": 54.3
+},
+"manufacturing": {
+"prev": 51.6,
+"forecast": null,
+"actual": 49.6
+},
+"services": {
+"prev": 55.3,
+"forecast": null,
+"actual": 55.0
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Finals from mql5 only; release dates not seen. Mfg final 49.6 and services 55.0 also cited in Econoday August-flash text."
+},
+{
+"month": "2024-07",
+"type": "flash",
+"release_date": "2024-07-24",
+"metrics": {
+"composite": {
+"prev": 54.8,
+"forecast": null,
+"actual": 55.0
+},
+"manufacturing": {
+"prev": 51.6,
+"forecast": null,
+"actual": 49.5
+},
+"services": {
+"prev": 55.3,
+"forecast": 55.0,
+"actual": 56.0
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 56.5,
+"forecast": null,
+"actual": 57.8
+},
+"output_prices": {
+"prev": 53.8,
+"forecast": null,
+"actual": 53.1
+}
+},
+"sources": [
+"https://sg.finance.yahoo.com/news/us-business-activity-edges-higher-134913640.html",
+"https://www.cmegroup.com/education/events/econoday/2024/07/feed594686.html",
+"https://investinglive.com/news/us-july-flash-services-pmi-560-vs-550-expected-20240724"
+],
+"note": "Mfg forecast disagrees (Yahoo/Reuters 51.7 vs Econoday 51.6) so null; services forecast 55.0 consistent. Prev = June finals (composite 54.8, mfg 51.6, services 55.3) per Yahoo. new_orders 52.9 (prev 53.1) is composite/private-business, not mfg-specific, so null. Input 57.8 (prev 56.5), output 53.1 (prev 53.8). Investinglive page only seen as a search-result headline (not fetched)."
+},
+{
+"month": "2024-06",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 54.5,
+"forecast": null,
+"actual": 54.8
+},
+"manufacturing": {
+"prev": 51.3,
+"forecast": null,
+"actual": 51.6
+},
+"services": {
+"prev": 54.8,
+"forecast": null,
+"actual": 55.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Finals from mql5 only; release dates not seen. Composite 54.8, mfg 51.6 and services 55.3 also cited as June finals in Yahoo/Reuters July flash article."
+},
+{
+"month": "2024-06",
+"type": "flash",
+"release_date": "2024-06-21",
+"metrics": {
+"composite": {
+"prev": 54.5,
+"forecast": null,
+"actual": 54.6
+},
+"manufacturing": {
+"prev": 51.3,
+"forecast": 51.0,
+"actual": 51.7
+},
+"services": {
+"prev": 54.8,
+"forecast": 53.7,
+"actual": 55.1
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 57.2,
+"forecast": null,
+"actual": 56.6
+},
+"output_prices": {
+"prev": 54.3,
+"forecast": null,
+"actual": 53.5
+}
+},
+"sources": [
+"https://www.kitco.com/news/off-the-wire/2024-06-21/us-business-activity-inches-june-price-pressures-abating",
+"https://www.cmegroup.com/education/events/econoday/2024/06/feed594685.html"
+],
+"note": "Forecasts mfg 51.0 and services 53.7 consistent between Kitco/Reuters and Econoday. Composite forecast unclear in Econoday table (54.4 possibly) so null. Prev = May finals. new_orders 53.4 (prev 51.7) is composite/private-business new orders, not mfg-specific, so null. Input 56.6 (prev 57.2), output 53.5 (prev 54.3)."
+},
+{
+"month": "2024-05",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 51.3,
+"forecast": null,
+"actual": 54.5
+},
+"manufacturing": {
+"prev": 50.0,
+"forecast": null,
+"actual": 51.3
+},
+"services": {
+"prev": 51.3,
+"forecast": null,
+"actual": 54.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Finals from mql5 only; release dates not seen. Mfg final 51.3 and composite 54.5 also cited as May finals in Kitco's June flash article."
+},
+{
+"month": "2024-05",
+"type": "flash",
+"release_date": "2024-05-23",
+"metrics": {
+"composite": {
+"prev": 51.3,
+"forecast": null,
+"actual": 54.4
+},
+"manufacturing": {
+"prev": 50.0,
+"forecast": 50.1,
+"actual": 50.9
+},
+"services": {
+"prev": 51.3,
+"forecast": 51.4,
+"actual": 54.8
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://fxstreet.com/news/us-sp-global-pmis-preview-economic-expansion-set-to-persist-in-may-202405230800",
+"https://www.cmegroup.com/education/events/econoday/2024/05/feed594684.html",
+"https://www.kitco.com/news/off-the-wire/2024-06-21/us-business-activity-inches-june-price-pressures-abating"
+],
+"note": "Prev = April finals (composite 51.3, mfg 50.0, services 51.3); Econoday table lists flash prevs (49.9/50.9). Forecasts from Econoday (mfg 50.1, services 51.4); FXStreet's 'forecast' equals previous so not used. Composite forecast not given. Price indices/new orders: no numbers found in sources read."
+},
+{
+"month": "2024-04",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 52.1,
+"forecast": null,
+"actual": 51.3
+},
+"manufacturing": {
+"prev": 51.9,
+"forecast": null,
+"actual": 50.0
+},
+"services": {
+"prev": 51.7,
+"forecast": null,
+"actual": 51.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Finals from mql5 only; release dates not seen. Services final 51.3 and composite 51.3 also cited as April finals in the May flash articles (FXStreet/Econoday), mfg 50.0 in Econoday."
+},
+{
+"month": "2024-04",
+"type": "flash",
+"release_date": "2024-04-23",
+"metrics": {
+"composite": {
+"prev": 52.1,
+"forecast": null,
+"actual": 50.9
+},
+"manufacturing": {
+"prev": 51.9,
+"forecast": 51.9,
+"actual": 49.9
+},
+"services": {
+"prev": 51.7,
+"forecast": 51.9,
+"actual": 50.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 58.7,
+"forecast": null,
+"actual": 56.5
+},
+"output_prices": {
+"prev": 56.4,
+"forecast": null,
+"actual": 54.1
+}
+},
+"sources": [
+"https://www.kitco.com/news/off-the-wire/2024-04-23/us-business-activity-cools-april-inflation-measures-mixed",
+"https://www.cmegroup.com/education/events/econoday/2024/04/feed594683.html",
+"https://www.fxstreet.com/news/us-sp-global-pmis-preview-economic-expansion-set-to-keep-momentum-in-april-202404230800"
+],
+"note": "Mfg forecast 51.9 (Econoday) vs 52 (FXStreet, rounded); services 51.9 (Econoday) vs 52 (FXStreet). Composite forecast not given (a separate XTB headline snippet said 52 exp. but page not read). new_orders 48.4 (prev 51.7) is private-business/composite new orders, not mfg-specific, so null. Input 56.5 (prev 58.7), output 54.1 (prev 56.4). Econoday mfg 'previous' 52.5 conflicts with text; prev 51.9 used."
+},
+{
+"month": "2024-03",
+"type": "final",
+"release_date": null,
+"metrics": {
+"composite": {
+"prev": 52.5,
+"forecast": null,
+"actual": 52.1
+},
+"manufacturing": {
+"prev": 52.2,
+"forecast": null,
+"actual": 51.9
+},
+"services": {
+"prev": 52.3,
+"forecast": null,
+"actual": 51.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Finals from mql5 only; release dates not seen. Mfg final 51.9 also appears as March final in Kitco/FXStreet April-flash articles; services 51.7 and composite 52.1 likewise as prev in the April flash articles."
+},
+{
+"month": "2024-03",
+"type": "flash",
+"release_date": "2024-03-21",
+"metrics": {
+"composite": {
+"prev": 52.5,
+"forecast": 51.5,
+"actual": 52.2
+},
+"manufacturing": {
+"prev": 52.2,
+"forecast": 51.8,
+"actual": 52.5
+},
+"services": {
+"prev": 52.3,
+"forecast": 52.0,
+"actual": 51.7
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 55.5,
+"forecast": null,
+"actual": 58.9
+},
+"output_prices": {
+"prev": 54.1,
+"forecast": null,
+"actual": 56.8
+}
+},
+"sources": [
+"https://www.kitco.com/news/off-the-wire/2024-03-21/us-business-activity-stable-march-inflation-picks",
+"https://www.cmegroup.com/education/events/econoday/2024/03/feed594682.html",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi"
+],
+"note": "Composite actual 52.2 from Econoday only (Kitco text truncated); composite prev 52.5 = Feb final per mql5 (Econoday table shows 51.4 = Feb flash). Mfg/services prev from Kitco (Feb finals 52.2/52.3). Forecasts from Econoday (composite 51.5, mfg 51.8, services 52.0). new_orders 52.1 (prev 52.3) is Reuters 'new orders' for private businesses (composite), not mfg-specific. Input 58.9 (prev 55.5), output 56.8 (prev 54.1)."
+},
+{
+"month": "2024-02",
+"type": "final",
+"release_date": "2024-03-01",
+"metrics": {
+"composite": {
+"prev": 52.0,
+"forecast": null,
+"actual": 52.5
+},
+"manufacturing": {
+"prev": 50.7,
+"forecast": null,
+"actual": 52.2
+},
+"services": {
+"prev": 52.5,
+"forecast": null,
+"actual": 52.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-feburary-sp-global-final-manfacturing-pmi-522-vs-515-prelim-20240301",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. mfg final released 2024-03-01 (investinglive; page body inconsistently says prelim 51.1, flash was 51.5 per other sources). Services/composite release date not seen; values from mql5 only. release_date set to the mfg final date since services/composite date unknown."
+},
+{
+"month": "2024-02",
+"type": "flash",
+"release_date": "2024-02-22",
+"metrics": {
+"composite": {
+"prev": 52.0,
+"forecast": null,
+"actual": 51.4
+},
+"manufacturing": {
+"prev": 50.7,
+"forecast": null,
+"actual": 51.5
+},
+"services": {
+"prev": 52.5,
+"forecast": 52.0,
+"actual": 51.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": 56.9,
+"forecast": null,
+"actual": 55.0
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investing.com/news/economic-indicators/us-business-activity-moderates-in-february--sp-global-survey-3311635",
+"https://www.fxstreet.com/news/us-sp-global-pmis-preview-economic-expansion-set-to-moderate-in-february-202402220900",
+"https://www.cmegroup.com/education/events/econoday/2024/02/feed594681.html"
+],
+"note": "Mfg forecast disagrees (FXStreet 50.5 vs Econoday 50.1) so null; services forecast 52.0 in both. Investing.com 'new orders' 51.3 (prev 52.6) appears to be composite/total new orders, not mfg-specific, so new_orders null. Input prices 55.0 (prev 56.9), lowest since Oct 2020. Output prices only 'ticked up'. Mfg output no number (mfg activity 17-month high)."
+},
+{
+"month": "2024-01",
+"type": "final",
+"release_date": "2024-02-05",
+"metrics": {
+"composite": {
+"prev": 50.9,
+"forecast": null,
+"actual": 52.0
+},
+"manufacturing": {
+"prev": 47.9,
+"forecast": null,
+"actual": 50.7
+},
+"services": {
+"prev": 51.4,
+"forecast": null,
+"actual": 52.5
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/sp-global-services-pmi-for-january-final-525-versus-529-per-limitary-20240205",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Services final 52.5 vs 52.9 prelim (investinglive headline). Mfg/composite finals from mql5 only. Mfg final release date not seen."
+},
+{
+"month": "2024-01",
+"type": "flash",
+"release_date": "2024-01-24",
+"metrics": {
+"composite": {
+"prev": 50.9,
+"forecast": null,
+"actual": 52.3
+},
+"manufacturing": {
+"prev": 47.9,
+"forecast": 47.7,
+"actual": 50.3
+},
+"services": {
+"prev": 51.4,
+"forecast": 51.0,
+"actual": 52.9
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": 54.8,
+"forecast": null,
+"actual": 51.7
+}
+},
+"sources": [
+"https://www.kitco.com/news/off-the-wire/2024-01-24/us-business-activity-picks-january-inflation-cooling-sp-global-survey",
+"https://www.cmegroup.com/education/events/econoday/2024/01/feed594680.html"
+],
+"note": "Prev for composite/services from Kitco (Reuters) = Dec final (50.9/51.4); Econoday table shows 51.0/51.3 (Dec flash). Mfg forecast 47.7 and services forecast 51.0 from Econoday only. new_orders: only composite new orders 52.2 (prev 51.2) reported, not recorded as mfg new orders. input prices: moderate rise, no number. Output prices 51.7 (prev 54.8), lowest since May 2020. Mfg output: Econoday says output grew fastest since June 2023, no number."
+},
+{
+"month": "2023-12",
+"type": "final",
+"release_date": "2024-01-04",
+"metrics": {
+"composite": {
+"prev": 50.7,
+"forecast": null,
+"actual": 50.9
+},
+"manufacturing": {
+"prev": 49.4,
+"forecast": null,
+"actual": 47.9
+},
+"services": {
+"prev": 50.8,
+"forecast": null,
+"actual": 51.4
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://investinglive.com/news/us-december-sp-global-final-services-pmi-514-vs-513-prelim-20240104",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Final consensus/forecast not found (null). mql5 values are actuals as listed on that calendar (forecast column unreliable, unused). Price/new-orders/output indices not found for finals. Services final 51.4 vs 51.3 prelim (investinglive headline). Mfg/composite finals from mql5 only. Mfg final release date not seen. Prev = Nov values as given in the Dec flash article."
+},
+{
+"month": "2023-12",
+"type": "flash",
+"release_date": "2023-12-15",
+"metrics": {
+"composite": {
+"prev": 50.7,
+"forecast": null,
+"actual": 51.0
+},
+"manufacturing": {
+"prev": 49.4,
+"forecast": 49.3,
+"actual": 48.2
+},
+"services": {
+"prev": 50.8,
+"forecast": 50.6,
+"actual": 51.3
+},
+"mfg_output": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"new_orders": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"input_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+},
+"output_prices": {
+"prev": null,
+"forecast": null,
+"actual": null
+}
+},
+"sources": [
+"https://uk.investing.com/news/stock-market-news/us-economy-gains-momentum-in-december-led-by-services-sector-growth-3271765",
+"https://mql5.com/en/economic-calendar/united-states/markit-composite-pmi",
+"https://www.mql5.com/en/economic-calendar/united-states/markit-manufacturing-pmi",
+"https://mql5.com/en/economic-calendar/united-states/markit-services-pmi"
+],
+"note": "Composite/mfg/services actual+prev agree between investing.com and mql5 calendar (mql5 forecast column looked unreliable and was not used). Composite forecast not given. mfg output, new orders and price indices only described in words (new orders declining, output reduced, selling price gauge high, service input cost inflation high but easing)."
+}
+],
+"analysis_asof": "2026-12-18",
+"analysis": [
+"12월 속보치는 종합 51.3(예상 54.9, 전월 확정 53.7)으로 예상보다 3.6p 낮고 2026년 3월 확정치(50.3) 이후 최저입니다. 제조업 52.2(예상 54.0), 서비스업 51.7(예상 54.5)이 함께 꺾여 한쪽 부문만의 문제가 아닙니다.",
+"추세: 2026년 9월 58.4를 정점으로 4개월 연속 내렸습니다(9월 58.4 → 10월 55.9 → 11월 53.7 → 12월 속보 51.3). 보도에 따르면 제조업 생산은 2025년 5월 이후 처음 줄었고 신규주문 증가는 2월 이후 가장 약합니다.",
+"속보치는 확정치에서 평균 0.1p 정도 하향 수정되는 경향이 있습니다(비교 가능한 35개월 중 하향 20회, 상향 13회). 최근에는 10월 −1.7p, 11월 −0.9p로 하향 폭이 커졌으니 12월 확정치(1월 초 발표)는 속보보다 낮게 나올 가능성에 유의하세요.",
+"가격: 숫자 지수는 거의 보도되지 않아(2024년 7개월만 투입·판매 둘 다 확인) 격차 분석은 제한적입니다. 숫자가 있는 달은 모두 투입물가가 판매물가보다 높았고 격차는 2.1~6.5p였습니다(마진 압박). 보도 문구로는 12월 속보에서 투입비용 상승이 4개월 만에 가속된 반면 판매가격 상승은 4개월 최저로 둔화돼, 투입−판매 격차가 다시 벌어지는 방향입니다.",
+"ISM과 교차: 11월 ISM 제조업 55.4는 S&P 제조업 확정 53.8보다 1.6p 높고, ISM 서비스업 55.8은 S&P 서비스업 53.8보다 2.0p 높습니다. 두 조사는 구성과 방법이 달라 수준 차이는 흔하지만, S&P의 12월 급락이 ISM 12월(1월 초 발표)에도 이어지는지가 확인 지점입니다.",
+"한계: S&P Global 사이트는 접근이 막혀 있어 뉴스 보도에서 모은 값입니다. 단일 출처 값과 출처끼리 다른 값은 빈칸 처리했고, 마지막 3개 구간(2026-12 제조업·서비스업)은 한 곳 출처입니다. 확정치 '예상치'는 보도에서 속보치를 그대로 쓴 경우가 많아 독립된 컨센서스가 아닙니다."
+]
+}
