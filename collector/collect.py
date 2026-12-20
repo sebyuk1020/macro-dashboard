@@ -238,9 +238,14 @@ def main():
                     ann = json.load(f_).get(m["id"], {})
                 for dk, rec in ann.items():
                     dt = pd.Timestamp(dk)
-                    if dt >= s.index[-1]:
-                        s = s[s.index < dt]  # 같은 날짜의 구(舊)값은 발표값으로 교체
-                        s = pd.concat([s, pd.Series([float(rec["value"])], index=[dt])])
+                    eff = pd.Timestamp(rec["effective"]) if rec.get("effective") else None
+                    last_dt, v_ann = s.index[-1], float(rec["value"])
+                    # 시행일(effective) 전에는 공식 통계가 구(舊)금리를 날짜만 늘려 보여주므로, 값이 다르면 발표값으로 덮는다
+                    if dt >= last_dt or (eff is not None and last_dt < eff and float(s.iloc[-1]) != v_ann):
+                        new_last = max(dt, last_dt)
+                        s = s[s.index < dt]  # 발표일 이후의 구(舊)값은 발표값으로 교체
+                        add = pd.Series([v_ann] * len({dt, new_last}), index=sorted({dt, new_last}))
+                        s = pd.concat([s, add])
                         log(f"  ➕ {m['id']}: 발표 반영 {dk} → {rec['value']} ({rec.get('note','')[:40]})")
             except FileNotFoundError:
                 pass
