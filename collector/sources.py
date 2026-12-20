@@ -1163,3 +1163,79 @@ def softbank_cds_dtcc() -> pd.Series:
     if len(s) < 20:
         raise RuntimeError("소프트뱅크 CDS CSV 행 부족")
     return _clean(s)
+
+
+_MONTHS_EN = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+
+
+def parse_china_ppi_items(items) -> dict:
+    """뉴스 제목·요약에서 중국 PPI(전년동월비, %)를 뽑아 {YYYY-MM: 값}.
+    국가통계국은 다음 달 9~10일쯤 발표하므로, 기사 날짜가 해당 월말 +5~25일 안일 때만 쓴다(재탕·전망 기사 제외).
+    '예상(expected/forecast)'이 낀 문장은 제외하고, 같은 월에 값이 둘 이상이면 가장 많이 보도된 값(동률이면 버림)을 쓴다."""
+    from collections import Counter
+    found: dict[str, list] = {}
+    for it in items:
+        text = f"{it.get('title','')}. {it.get('desc','')}"
+        if not it.get("date") or not re.search(r"\bPPI\b|producer price|factory[- ]gate|생산자물가|出厂价格", text, re.I):
+            continue
+        if not re.search(r"china|chinese|중국|中国", text, re.I):
+            continue
+        pub = pd.Timestamp(it["date"])
+        pub = (pub.tz_localize(None) if pub.tzinfo is None else pub.tz_convert(None)).normalize()
+        for sent in re.split(r"(?<=[.;!?])\s+|\s[-–|]\s", text):
+            if not re.search(r"\bPPI\b|producer price|factory[- ]gate|생산자물가", sent, re.I):
+                continue
+            if re.search(r"expect|forecast|poll|consensus|예상|전망|estimate", sent, re.I):
+                continue
+            mv = re.search(r"(rose|rise[sn]?|up|increased?|grew|jumped|climbed|accelerated|fell|falls?|declined?|dropped|down|contracted|"
+                           r"상승|올랐|하락|떨어)\D{0,25}?(\d+(?:\.\d+)?)\s?(?:%|percent|퍼센트)", sent, re.I)
+            if not mv:
+                mv2 = re.search(r"(\d+(?:\.\d+)?)\s?(?:%|percent)\s+(?:y/y|yoy|year[- ]on[- ]year|from a year)", sent, re.I)
+                if not mv2:
+                    continue
+                num, sign = float(mv2.group(1)), 1
+                if re.search(r"fell|declin|drop|down|deflation|하락|떨어", sent, re.I):
+                    sign = -1
+            else:
+                num = float(mv.group(2))
+                sign = -1 if re.search(r"fell|fall|declin|drop|down|contract|하락|떨어", mv.group(1), re.I) else 1
+            if not re.search(r"y/y|yoy|year[- ]on[- ]year|from a year|annual|전년|YoY", text, re.I):
+                continue
+            if not -15 <= sign * num <= 25:
+                continue
+            ref = None
+            for i, mn in enumerate(_MONTHS_EN, 1):
+                if re.search(rf"\b{mn[:3]}[a-z]*\b", sent if re.search(rf"\b{mn[:3]}[a-z]*\b", sent, re.I) else "", re.I):
+                    ref = i
+                    break
+            if ref is None:
+                m = re.search(r"(\d{1,2})월", sent)
+                ref = int(m.group(1)) if m else None
+            if ref is None:
+                ref = (pub - pd.Timedelta(days=15)).month  # 월 표기가 없으면 발표 직전 달로 간주
+            year = pub.year if ref <= pub.month else pub.year - 1
+            end = pd.Timestamp(year=year, month=ref, day=1) + pd.offsets.MonthEnd(0)
+            if not 5 <= (pub - end).days <= 25:
+                continue
+            found.setdefault(f"{year}-{ref:02d}", []).append(round(sign * num, 1))
+            break
+    out = {}
+    for k, vs in found.items():
+        c = Counter(vs).most_common()
+        if len(c) == 1 or c[0][1] > c[1][1]:
+            out[k] = c[0][0]
+    return dict(sorted(out.items()))
+
+
+def china_ppi_news() -> dict:
+    items = []
+    for q, lang in (("China producer price index year-on-year National Bureau of Statistics", "en"),
+                    ("China PPI factory-gate prices", "en"),
+                    ("중국 생산자물가 PPI 전년 대비", "ko")):
+        try:
+            items += google_news(q, lang=lang, days=45, n=40)
+        except Exception:  # noqa: BLE001
+            continue
+    res = parse_china_ppi_items(items)
+    print(f"    중국 PPI 뉴스: 기사 {len(items)}건 → {res}", flush=True)
+    return res

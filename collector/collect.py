@@ -186,13 +186,25 @@ def main():
     except Exception as e:  # noqa: BLE001
         log(f"history softbank_cds 실패: {e}")
 
-    # 0-2) 중국 PPI: Investing.com 발표 이력 누적
+    # 0-2) 중국 PPI: Investing.com 발표 이력 누적(막히는 경우가 많음) + 뉴스 속보에서 추출(없는 달만 채움)
     try:
         vals = S.investing_history("https://kr.investing.com/economic-calendar/ppi-464")
         added = update_history("china_ppi", vals)
         log(f"history china_ppi: 추출 {len(vals)}개, 신규 {added}개")
     except Exception as e:  # noqa: BLE001
         log(f"history china_ppi 실패: {e}")
+    try:
+        news = S.china_ppi_news()
+        p_ = os.path.join(HIST, "china_ppi.json")
+        cur = json.load(open(p_, encoding="utf-8")) if os.path.exists(p_) else {}
+        fresh = {k: v for k, v in news.items() if k not in cur}  # 이미 있는 달(수동·Investing)은 건드리지 않음
+        if fresh:
+            cur.update(fresh)
+            with open(p_, "w", encoding="utf-8") as f:
+                json.dump(dict(sorted(cur.items())), f, ensure_ascii=False, indent=0)
+        log(f"history china_ppi(뉴스): 신규 {fresh if fresh else '없음'}")
+    except Exception as e:  # noqa: BLE001
+        log(f"history china_ppi 뉴스 실패: {e}")
 
     # 1) 야후 일괄
     try:
