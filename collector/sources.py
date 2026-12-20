@@ -805,6 +805,13 @@ def sec_fundamentals(ticker: str) -> dict:
         near = {k: c for k, c in pool.items() if (latest - c.index.max()).days <= 100}
         pick = max(near, key=lambda k: float(near[k].iloc[-1]))
         best = cands[pick]
+        # 가장 최신인 값이 DebtInstrumentCarryingAmount뿐이고(100일 넘게 앞섬) 기존 선택보다 크면 총부채 갱신본으로 본다
+        # (오라클처럼 개별 채권값 10$bn은 기존 129.5$bn보다 작아 걸러짐, 코어위브 47.5 > 24.9는 채택)
+        dic = cands.get("DebtInstrumentCarryingAmount")
+        if dic is not None and pick != "DebtInstrumentCarryingAmount" \
+                and (dic.index.max() - best.index.max()).days > 100 \
+                and float(dic.iloc[-1]) >= float(best.iloc[-1]):
+            pick, best = "DebtInstrumentCarryingAmount", dic
         print(f"    (SEC {ticker} 부채 태그: {pick} 최근 {float(best.iloc[-1]):.1f}$bn, 후보 { {k: f'{float(v.iloc[-1]):.1f}@{v.index[-1].date()}' for k, v in cands.items()} })", flush=True)
     if best is not None:
         out["debt"] = best
@@ -964,7 +971,11 @@ def ecos_find(table_words: list[str], item_word: str, cycle: str = "M") -> pd.Se
                     tried[-1] += f" (n={len(s)}, 최신 {s.index[-1].date() if len(s) else '-'})"
                     if len(s) > 12 and s.index[-1] > pd.Timestamp.today() - pd.Timedelta(days=200):
                         print(f"ECOS 검색 사용: {tried[-1]}", flush=True)
-                        if stat == "901Y055":  # 단위·시장 구분 확인용: 이 통계표의 월간 항목 목록
+                        if stat == "901Y055":
+                            try:
+                                print("[진단] 901Y055 메타:", str(get(f"https://ecos.bok.or.kr/api/StatisticMeta/{ECOS_KEY}/json/kr/1/50/{stat}").json())[:900], flush=True)
+                            except Exception as e:  # noqa: BLE001
+                                print("[진단] 메타 조회 실패", str(e)[:80], flush=True)  # 단위·시장 구분 확인용: 이 통계표의 월간 항목 목록
                             print("[진단] 901Y055 항목:", [(x['ITEM_CODE'], x['ITEM_NAME'], x.get('UNIT_NAME', '')) for x in _ecos_items(stat) if x.get('CYCLE') == cycle][:40], flush=True)
                         return s
                 except Exception as e:  # noqa: BLE001
