@@ -99,6 +99,13 @@ def align_diff(a, b, mult=1.0):
     return f
 
 
+def monthly_gap(cp, tb, mult=1.0):
+    """월평균 CP(매월 1일자) − 같은 달 T-Bill 일간값의 평균. 월평균과 하루치 값을 섞으면 가짜 급등이 생겨 같은 기준으로 맞춘다."""
+    cp = cp.dropna()
+    m = tb.dropna().resample("MS").mean()
+    return ((cp - m.reindex(cp.index)).dropna()) * mult
+
+
 def weekly_net_liq(d):
     x = pd.concat([d["walcl"], d["tga"], d["rrp"]], axis=1).ffill().dropna()
     x = x[x.index.dayofweek == 2]  # 수요일 기준
@@ -200,8 +207,8 @@ INDICATORS = [
       fred("RPONTSYD"), risk=+1, dec=1, chg="diff",
       desc="은행·딜러가 연준에서 급전을 빌린 규모. 0이 정상이고 커지면 자금시장 경색 신호"),
     I("cp_spread", "CP − T-Bill 스프레드(3M)", "liquidity", "단기자금 스트레스", "bp", "M", "FRED 계산",
-      deps=["cp3m", "tb3m"], calc=align_diff("cp3m", "tb3m", 100), risk=+1, dec=0,
-      desc="우량 기업어음 금리 − 3개월 국채금리. 기업의 단기 조달 압력(벌어지면 경색)"),
+      deps=["cp3m", "tb3m"], calc=lambda d: monthly_gap(d["cp3m"], d["tb3m"], 100), risk=+1, dec=0,
+      desc="우량 기업어음 금리(월평균) − 같은 달 3개월 국채금리 평균. 기업의 단기 조달 압력(벌어지면 경색). 월 자료라 최신 달은 다음 달 중순에 나옴"),
     I("kr_deposit", "한국 투자자예탁금", "liquidity", "한국 투자자 자금", "조원", "D", "한국은행 ECOS",
       first_ok(lambda: S.ecos_find(["증시"], "예탁금", "D") / 1e12, lambda: S.ecos_find(["증시"], "예탁금", "M") / 1e12),
       dec=1, desc="증권사 계좌에 맡긴 투자 대기 자금"),
@@ -322,7 +329,7 @@ INDICATORS = [
       deps=["usdjpy"], calc=lambda d: realized_vol(d["usdjpy"]), risk=+1, dec=1,
       proxy="USD/JPY 1M 내재변동성", desc="엔 변동성이 급등하면 캐리트레이드 청산 위험"),
     I("jpy_cot", "엔 선물 투기적 순포지션", "risk", "엔캐리", "천계약", "W", "CFTC", S.cftc_net,
-      dec=1, proxy="USD/JPY 위험반전(RR)",
+      dec=1, chg="diff", proxy="USD/JPY 위험반전(RR)",
       desc="+면 엔 매수(롱) 우위. 쏠림이 클수록 되돌림 위험"),
 
     # ================================================================ 실물·물가

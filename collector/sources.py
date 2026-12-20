@@ -153,6 +153,10 @@ def ecos(stat: str, cycle: str, item: str | None = None, item_name: str | None =
     if "StatisticSearch" not in js:
         raise RuntimeError(f"ECOS {stat}/{item}: {str(js)[:200]}")
     rows = js["StatisticSearch"]["row"]
+    if rows:
+        r0, r1 = rows[0], rows[-1]
+        print(f"[진단] ECOS {stat}/{item}: {r0.get('STAT_NAME','')[:30]} | {r0.get('ITEM_NAME1','')} {r0.get('ITEM_NAME2','')} "
+              f"| 단위={r0.get('UNIT_NAME','')} | 마지막 {r1.get('TIME')}={r1.get('DATA_VALUE')}", flush=True)
 
     def to_date(t):
         if cycle == "D":
@@ -662,6 +666,11 @@ def cftc_net(code: str = "097741") -> pd.Series:
                    float(r["noncomm_positions_long_all"]) - float(r["noncomm_positions_short_all"])
                    for r in rows})
     s = _clean(s) / 1000.0  # 천 계약
+    s.index = pd.to_datetime(s.index)
+    print("[진단] CFTC 엔 최근 보고일:", [(i.strftime("%m-%d(%a)"), round(float(v), 1)) for i, v in s.tail(6).items()], flush=True)
+    # 보고서는 화요일 기준 주 1회. 같은 주에 여러 값이 있으면 마지막 것만 쓴다
+    s = s.groupby(s.index.to_period("W")).apply(lambda x: x.iloc[-1]).rename_axis("w")
+    s.index = [pd.Timestamp(r.end_time).normalize() - pd.Timedelta(days=5) for r in s.index]  # 화요일
     if s.empty:
         raise RuntimeError("CFTC 빈 데이터")
     return s
@@ -783,8 +792,7 @@ def sec_fundamentals(ticker: str) -> dict:
         if nc is not None and cu:
             c_ = _instant(_usd(cu))
             if not c_.empty:
-                tot = (nc.reindex(nc.index.union(c_.index)).ffill(limit=0).add(c_, fill_value=0)).dropna()
-                tot = tot[tot.index.isin(nc.index)]
+                tot = nc.add(c_.reindex(nc.index), fill_value=0).dropna()  # 비유동 + (같은 날짜의) 유동분
                 if not tot.empty:
                     cands["합산:" + cur_tag] = tot
                 break
