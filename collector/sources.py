@@ -1239,3 +1239,33 @@ def china_ppi_news() -> dict:
     res = parse_china_ppi_items(items)
     print(f"    중국 PPI 뉴스: 기사 {len(items)}건 → {res}", flush=True)
     return res
+
+
+_TSY_CACHE: dict = {}
+
+
+def treasury_df(kind: str = "nominal") -> pd.DataFrame:
+    """미 재무부 일별 수익률곡선(공식 원천). FRED보다 하루쯤 먼저 갱신된다. 컬럼: '3 Mo','2 Yr','5 Yr','10 Yr','30 Yr' 등."""
+    if kind in _TSY_CACHE:
+        return _TSY_CACHE[kind]
+    typ = "daily_treasury_yield_curve" if kind == "nominal" else "daily_treasury_real_yield_curve"
+    frames = []
+    for yr in (pd.Timestamp.today().year - 1, pd.Timestamp.today().year):
+        r = get("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+                f"{yr}/all", params={"type": typ, "field_tdr_date_value": yr, "page": "", "_format": "csv"}, timeout=30, tries=2)
+        df = pd.read_csv(io.StringIO(r.text))
+        df["Date"] = pd.to_datetime(df["Date"], format="%m/%d/%Y")
+        frames.append(df.set_index("Date"))
+    out = pd.concat(frames).sort_index()
+    out = out[~out.index.duplicated(keep="last")].apply(pd.to_numeric, errors="coerce")
+    print(f"[진단] 재무부 {kind} 곡선: 마지막 {out.index[-1].date()} | " +
+          ", ".join(f"{c}={out[c].iloc[-1]}" for c in list(out.columns)[:20] if c in ("3 Mo", "2 Yr", "5 Yr", "10 Yr", "30 Yr")), flush=True)
+    _TSY_CACHE[kind] = out
+    return out
+
+
+def treasury_col(col: str, kind: str = "nominal", minus: str | None = None) -> pd.Series:
+    df = treasury_df(kind)
+    s = df[col] - df[minus] if minus else df[col]
+    return _clean(s)
+

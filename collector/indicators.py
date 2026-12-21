@@ -40,6 +40,20 @@ def I(id, name, cat, sub, unit, freq, src, fetch=None, deps=None, calc=None, tf=
                 proxy=proxy, dec=dec, chg=chg)
 
 
+def fresh_fred(sid, col, kind="nominal", minus=None):
+    """FRED 값 뒤에, 재무부 공식 일별 곡선에만 있는 더 최근 날짜를 이어 붙인다(FRED는 하루쯤 늦다). 재무부 접속 실패 시 FRED만 사용."""
+    def run():
+        base = S.fred(sid)
+        try:
+            t = S.treasury_col(col, kind, minus)
+            t = t[t.index > base.index[-1]]
+        except Exception as e:  # noqa: BLE001
+            print(f"    (재무부 곡선 사용 못함 → FRED만) {str(e)[:150]}", flush=True)
+            return base
+        return pd.concat([base, t]) if len(t) else base
+    return run
+
+
 def fred(sid, **kw):
     return lambda: S.fred(sid, **kw)
 
@@ -223,21 +237,21 @@ INDICATORS = [
       desc="연방기금시장 거래 규모"),
 
     # ================================================================ 금리·수익률곡선
-    I("ust3m", "미국 3개월물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS3MO")),
-    I("ust2y", "미국 2년물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS2"),
+    I("ust3m", "미국 3개월물", "rates", "미국 국채", "%", "D", "FRED", fresh_fred("DGS3MO","3 Mo")),
+    I("ust2y", "미국 2년물", "rates", "미국 국채", "%", "D", "FRED", fresh_fred("DGS2","2 Yr"),
       desc="향후 2년 정책금리 기대를 반영"),
-    I("ust10y", "미국 10년물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS10"), risk=+1),
-    I("ust30y", "미국 30년물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS30"), risk=+1,
+    I("ust10y", "미국 10년물", "rates", "미국 국채", "%", "D", "FRED", fresh_fred("DGS10","10 Yr"), risk=+1),
+    I("ust30y", "미국 30년물", "rates", "미국 국채", "%", "D", "FRED", fresh_fred("DGS30","30 Yr"), risk=+1,
       desc="재정·기간 프리미엄에 민감"),
-    I("ust5y", "미국 5년물", "rates", "미국 국채", "%", "D", "FRED", fred("DGS5"), risk=+1),
+    I("ust5y", "미국 5년물", "rates", "미국 국채", "%", "D", "FRED", fresh_fred("DGS5","5 Yr"), risk=+1),
     I("t5y2y", "미국 5Y − 2Y", "rates", "미국 국채", "%p", "D", "FRED 계산", deps=["ust5y", "ust2y"],
       calc=align_diff("ust5y", "ust2y"),
       desc="중기 구간의 기울기. 연준 금리 경로(인하·인상 기대)를 가장 민감하게 반영"),
-    I("t10y2y", "미국 10Y − 2Y", "rates", "미국 국채", "%p", "D", "FRED", fred("T10Y2Y"),
+    I("t10y2y", "미국 10Y − 2Y", "rates", "미국 국채", "%p", "D", "FRED", fresh_fred("T10Y2Y","10 Yr",minus="2 Yr"),
       desc="역전(−) 후 재정상화(+)될 때 경기침체가 뒤따른 경우가 많음"),
-    I("t10y3m", "미국 10Y − 3M", "rates", "미국 국채", "%p", "D", "FRED", fred("T10Y3M"),
+    I("t10y3m", "미국 10Y − 3M", "rates", "미국 국채", "%p", "D", "FRED", fresh_fred("T10Y3M","10 Yr",minus="3 Mo"),
       desc="뉴욕연은 침체확률 모형의 기반 지표"),
-    I("real10", "미국 10년 실질금리(TIPS)", "rates", "미국 국채", "%", "D", "FRED", fred("DFII10"), risk=+1,
+    I("real10", "미국 10년 실질금리(TIPS)", "rates", "미국 국채", "%", "D", "FRED", fresh_fred("DFII10","10 YR","real"), risk=+1,
       desc="높을수록 성장주·금에 부담"),
     I("bei10", "10년 기대인플레이션(BEI)", "rates", "미국 국채", "%", "D", "FRED", fred("T10YIE"),
       desc="명목 10년 − TIPS 10년"),
