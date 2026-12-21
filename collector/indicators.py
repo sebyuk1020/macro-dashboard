@@ -609,3 +609,15 @@ INDICATORS += [
     I("vol_nvda", "NVIDIA 변동성(21일)", "ai", "빅테크: 주가 변동성", "%", "D", "Yahoo 계산", deps=["px_nvda"],
       calc=lambda d: realized_vol(d["px_nvda"]), risk=+1, dec=1),
 ]
+
+
+# 위험 방향 보정: 방향(risk)이 비어 있으면 백분위가 극단이어도 신호가 '중립'으로만 나온다.
+# +1 = 값이 높을수록 위험(부담), -1 = 값이 낮을수록 위험(높으면 안정)
+_RISK_FIX = {
+    "ust2y": +1, "jgb2y": +1, "de10y": +1, "it10y": +1, "imp_china": +1, "dxy": +1,        # 금리·물가·달러 부담
+    "ism": -1, "empire": -1, "philly": -1, "oecd_cli_us": -1, "real_retail": -1,          # 성장 지표: 높을수록 안정
+    "kr_cli": -1, "kr_coi": -1,
+}
+for _m in INDICATORS:
+    if _m["id"] in _RISK_FIX and not _m.get("risk"):
+        _m["risk"] = _RISK_FIX[_m["id"]]
