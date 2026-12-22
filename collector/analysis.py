@@ -374,6 +374,21 @@ def commentary(rows: dict, cyc: dict) -> dict:
                                          ("고용", "ism_services_employment"), ("지불가격", "ism_services_prices")) if r(k)]
     if sv:
         c["macro"].append("ISM 서비스업: " + ", ".join(f"{l} {v:.1f}" for l, v in sv) + ".")
+    if r("cb_confidence"):
+        nt = {}
+        try:
+            import json as _j
+            nt = _j.load(open("docs/history/cb_notes.json", encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+        fc = (nt.get(r("cb_confidence")["date"][:7]) or {}).get("confidence_forecast")
+        t = f"소비자신뢰지수 {r('cb_confidence')['last']:.1f}({r('cb_confidence')['date'][:7]})" + (f", 예상 {fc:.1f}" if fc else "")
+        for l, k in (("기대지수", "cb_expectations"), ("고용환경 격차", "cb_labor_diff"), ("소득 순기대치", "cb_income_net"), ("1년 기대인플레", "cb_infl_1y")):
+            if r(k):
+                t += f", {l} {r(k)['last']:.1f}" + (f"(직전 {r(k)['last'] - r(k)['m1']:.1f})" if r(k).get("m1") is not None else "")
+        if r("cb_expectations") and r("cb_expectations")["last"] < 80:
+            t += " → 기대지수가 침체 경계선 80 아래"
+        c["macro"].append(t + ".")
     pp = [(l, r(k)["last"]) for l, k in (("최종수요", "ppi_fd"), ("근원", "ppi_core"), ("중간재", "ppi_int")) if r(k)]
     if pp:
         c["macro"].append("미국 PPI 전년비: " + ", ".join(f"{l} {v:+.1f}%" for l, v in pp) + ".")

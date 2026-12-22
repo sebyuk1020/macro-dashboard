@@ -155,6 +155,10 @@ def main():
          r"Employment Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
         ("ism_services_prices", "ISM Services PMI Report Prices Index",
          r"Prices Index[^0-9]{0,40}?(?P<v>\d{2}\.\d)"),
+        ("cb_confidence", "Conference Board consumer confidence index",
+         r"(?=.*Conference Board).*?consumer confidence[^0-9]{0,60}?(?:to|at)\s+(?P<v>\d{2,3}\.\d)"),
+        ("cb_expectations", "Conference Board Expectations Index",
+         r"(?=.*Conference Board).*?Expectations Index[^0-9]{0,60}?(?:to|at|was)\s+(?P<v>\d{2,3}\.\d)"),
         ("manheim", "Manheim Used Vehicle Value Index",
          r"Value Index[^0-9]{0,60}?(?P<v>[12]\d{2}\.\d)"),
     ):
@@ -175,6 +179,10 @@ def main():
                     vals.update(S.ism_report()[name])
                 except Exception as e:  # noqa: BLE001
                     log(f"ISM 사이트 실패: {e}")
+            if name.startswith("cb_"):  # 소비자신뢰지수: 직접 기록한 값은 뉴스 추출로 덮지 않고 빈 달만 채움
+                hp_ = os.path.join(HIST, f"{name}.json")
+                have = json.load(open(hp_, encoding="utf-8")) if os.path.exists(hp_) else {}
+                vals = {k: v for k, v in vals.items() if k not in have}
             added = update_history(name, vals)
             log(f"history {name}: 추출 {len(vals)}개, 신규 {added}개")
         except Exception as e:  # noqa: BLE001
