@@ -28,6 +28,7 @@ CATEGORIES = [
     ("ai", "AI 신용리스크"),
     ("risk", "레버리지·위험선호"),
     ("macro", "실물·물가"),
+    ("inflation", "물가 세부(CPI·PCE)"),
     ("fx", "환율·원자재"),
     ("kr", "한국 증시"),
 ]
@@ -352,6 +353,41 @@ INDICATORS = [
     I("pce", "미국 PCE", "macro", "미국 물가", "% YoY", "M", "FRED", fred("PCEPI"), tf="yoy", risk=+1),
     I("core_pce", "미국 근원 PCE", "macro", "미국 물가", "% YoY", "M", "FRED", fred("PCEPILFE"), tf="yoy",
       risk=+1, desc="연준이 목표(2%)로 삼는 물가"),
+    # ================================================================ 물가 세부(CPI·PCE 구성항목)
+    I("cpi_core_goods", "CPI 근원 상품", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CUSR0000SACL1E"), tf="yoy", risk=+1,
+      desc="식품·에너지 제외 상품. 관세·공급망 영향이 큰 항목"),
+    I("cpi_core_services", "CPI 근원 서비스(에너지 제외 서비스)", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CUSR0000SASLE"), tf="yoy", risk=+1,
+      desc="임금·주거 영향이 큰 끈적한 물가"),
+    I("cpi_supercore", "CPI 슈퍼코어(주거 제외 서비스)", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CUSR0000SASL2RS"), tf="yoy", risk=+1,
+      desc="임대료를 뺀 서비스 물가. 연준이 임금·수요 압력을 볼 때 주목"),
+    I("cpi_shelter", "CPI 주거", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CUSR0000SAH1"), tf="yoy", risk=+1,
+      desc="CPI에서 비중이 가장 큰 항목. 시차를 두고 움직임"),
+    I("cpi_rent", "CPI 임대료(주거용)", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CUSR0000SEHA"), tf="yoy", risk=+1),
+    I("cpi_oer", "CPI 주거비 환산(자가 귀속 임대료)", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CUSR0000SEHC"), tf="yoy", risk=+1),
+    I("cpi_food", "CPI 식품", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CPIUFDSL"), tf="yoy", risk=+1),
+    I("cpi_energy", "CPI 에너지", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CPIENGSL"), tf="yoy", risk=+1,
+      desc="유가·가스·전기요금. 변동이 커서 근원에서 제외"),
+    I("cpi_medical", "CPI 의료서비스·의료품", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CPIMEDSL"), tf="yoy", risk=+1),
+    I("cpi_transp_svc", "CPI 교통서비스", "inflation", "CPI 세부", "% YoY", "M", "FRED", fred("CUSR0000SAS4"), tf="yoy", risk=+1,
+      desc="자동차 보험·수리·항공료 등"),
+    I("core_cpi_3m", "근원 CPI 3개월 연율", "inflation", "물가 모멘텀(3개월 연율)", "%", "M", "FRED 계산",
+      lambda: _ann3("CPILFESL"), risk=+1, desc="최근 3개월 상승률을 1년으로 환산. 전년비보다 방향 전환을 빨리 보여줌"),
+    I("cpi_supercore_3m", "CPI 슈퍼코어 3개월 연율", "inflation", "물가 모멘텀(3개월 연율)", "%", "M", "FRED 계산",
+      lambda: _ann3("CUSR0000SASL2RS"), risk=+1),
+    I("core_pce_3m", "근원 PCE 3개월 연율", "inflation", "물가 모멘텀(3개월 연율)", "%", "M", "FRED 계산",
+      lambda: _ann3("PCEPILFE"), risk=+1),
+    I("cpi_pce_gap", "근원 CPI − 근원 PCE 격차", "inflation", "물가 모멘텀(3개월 연율)", "%p", "M", "FRED 계산",
+      deps=["core_cpi", "core_pce"], calc=align_diff("core_cpi", "core_pce"),
+      desc="CPI는 주거 비중이 크고 PCE는 의료·금융서비스 비중이 큼. 격차가 커지면 주거 쪽 영향"),
+    I("pce_goods", "PCE 상품", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DGDSRG3M086SBEA"), tf="yoy", risk=+1),
+    I("pce_services", "PCE 서비스", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DSERRG3M086SBEA"), tf="yoy", risk=+1),
+    I("pce_housing", "PCE 주거·공공요금", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DHUTRG3M086SBEA"), tf="yoy", risk=+1),
+    I("pce_food", "PCE 식품(가정용)", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DFXARG3M086SBEA"), tf="yoy", risk=+1),
+    I("pce_energy", "PCE 에너지", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DNRGRG3M086SBEA"), tf="yoy", risk=+1),
+    I("pce_health", "PCE 의료", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DHLCRG3M086SBEA"), tf="yoy", risk=+1),
+    I("pce_transp", "PCE 교통서비스", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DTRSRG3M086SBEA"), tf="yoy", risk=+1),
+    I("pce_foodsvc", "PCE 외식·숙박", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DFSARG3M086SBEA"), tf="yoy", risk=+1),
+
     I("ism", "ISM 제조업 PMI", "macro", "미국 경기", "pt", "M", "ISM 보도자료(누적)",
       lambda: _history("ism"), dec=1, desc="50 이상 확장. 뉴스 헤드라인에서 매월 누적 수집"),
     I("ism_prices", "ISM 지불가격 지수", "macro", "미국 경기", "pt", "M", "ISM 보도자료(누적)",
@@ -574,6 +610,12 @@ def _softbank_merge():
     except Exception:  # noqa: BLE001
         pass
     return base.sort_index()
+
+
+def _ann3(sid):
+    """FRED 물가지수의 3개월 상승률을 연율(%)로 환산."""
+    x = S.fred(sid)
+    return ((x / x.shift(3)) ** 4 - 1).dropna() * 100
 
 
 def _history_daily(name):
