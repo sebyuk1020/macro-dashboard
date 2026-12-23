@@ -379,16 +379,17 @@ def commentary(rows: dict, cyc: dict) -> dict:
             d_ = _l("core_cpi_3m") - r("core_cpi")["last"]
             t += f" (전년비 대비 {d_:+.2f}%p → {'단기 가속' if d_ > 0.2 else '단기 둔화' if d_ < -0.2 else '전년비와 비슷'})"
         c["inflation"].append(t + ".")
-    if _l("infl_breadth_3") is not None:
-        b3, b2, md = _l("infl_breadth_3"), _l("infl_breadth_2"), _l("infl_median")
-        t = f"Inflation Breadth: 구성항목 11개 중 3% 초과 {b3:.0f}%, 2% 초과 {b2:.0f}%"
+    if _l("infl_br_12m") is not None:
+        hs = [(l, _l(k)) for l, k in (("1개월", "infl_br_1m"), ("3개월", "infl_br_3m"), ("6개월", "infl_br_6m"), ("12개월", "infl_br_12m")) if _l(k) is not None]
+        t = "Inflation Breadth(연율 3% 초과 항목 비중): " + ", ".join(f"{l} {v:.0f}%" for l, v in hs)
+        md = _l("infl_median")
         if md is not None:
-            t += f", 중앙값 {md:.2f}%"
-        pc = r("infl_breadth_3").get("pct3y")
-        if pc is not None:
-            t += f" (3년 백분위 {pc:.0f})"
-        t += " → " + ("물가 압력이 광범위하게 퍼진 상태." if b3 >= 60 else "물가 압력이 일부 품목에 집중된 상태." if b3 <= 35 else "확산 정도는 중간.")
-        c["inflation"].append(t)
+            t += f" · 구성항목 전년비 중앙값 {md:.2f}%"
+        b12, b1 = _l("infl_br_12m"), _l("infl_br_1m")
+        t += " → " + ("확산 폭이 절반 이상(광범위)" if b12 >= 50 else "일부 품목에 집중" if b12 <= 35 else "확산 정도 중간")
+        if b1 is not None:
+            t += f", 단기(1개월)는 12개월 대비 {'더 넓음(재가속 신호)' if b1 > b12 + 5 else '더 좁음(둔화 신호)' if b1 < b12 - 5 else '비슷함'}"
+        c["inflation"].append(t + ".")
     if _l("cpi_pce_gap") is not None:
         c["inflation"].append(f"근원 CPI − 근원 PCE 격차 {_l('cpi_pce_gap'):+.2f}%p (CPI는 주거 비중이 큼).")
 
@@ -504,7 +505,7 @@ RADAR = [
      + [(f"vol_{t}", 1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]),
     ("kr", "한국 증시", [("kospi_dd", -1), ("vkospi", 1), ("kospi_rv", 1), ("sox_dd", -1), ("ewy_spy", -1), ("kr_foreign", -1),
                       ("kr_deposit", -1), ("kr_margin", 1)]),
-    ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("cpi_supercore", 1), ("infl_breadth_3", 1), ("real10", 1), ("mort30", 1),
+    ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("cpi_supercore", 1), ("infl_br_12m", 1), ("real10", 1), ("mort30", 1),
                              ("ust10y", 1), ("move", 1), ("ism_prices", 1), ("ppi_fd", 1), ("ppi_core", 1)]),
     ("external", "대외(달러·유럽·엔)", [("dxy", 1), ("usdkrw", 1), ("fr_de", 1), ("eu_banks_rel", -1),
                                   ("fr_bank_vol", 1), ("jgb10y", 1)]),

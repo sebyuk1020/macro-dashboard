@@ -400,12 +400,16 @@ INDICATORS = [
     I("cpi_pce_gap", "근원 CPI − 근원 PCE 격차", "inflation", "물가 모멘텀(3개월 연율)", "%p", "M", "FRED 계산",
       deps=["core_cpi", "core_pce"], calc=align_diff("core_cpi", "core_pce"),
       desc="CPI는 주거 비중이 크고 PCE는 의료·금융서비스 비중이 큼. 격차가 커지면 주거 쪽 영향"),
-    I("infl_breadth_3", "Inflation Breadth: 전년비 3% 초과 항목 비중", "inflation", "Inflation Breadth", "%", "M", "계산",
-      deps=LEAF, calc=_breadth(LEAF, 3.0), risk=+1,
-      desc="CPI 7개·PCE 4개 구성항목 중 전년비 상승률이 3%를 넘는 항목의 비율. 물가 압력이 일부 품목(예: 에너지)에 몰렸는지 전반으로 퍼졌는지 구분"),
-    I("infl_breadth_2", "Inflation Breadth: 전년비 2% 초과 항목 비중", "inflation", "Inflation Breadth", "%", "M", "계산",
-      deps=LEAF, calc=_breadth(LEAF, 2.0), risk=+1,
-      desc="구성항목 중 연준 목표(2%)를 넘는 항목의 비율"),
+    I("infl_br_1m", "Inflation Breadth 1개월(연율 3% 초과 비중)", "inflation", "Inflation Breadth", "%", "M", "FRED 계산",
+      lambda: _breadth_h(1), risk=+1,
+      desc="CPI·PCE 구성항목 중 1개월 상승률을 연율로 환산해 3%를 넘는 항목의 비율(동일가중). 변동이 큰 단기 신호"),
+    I("infl_br_3m", "Inflation Breadth 3개월(연율 3% 초과 비중)", "inflation", "Inflation Breadth", "%", "M", "FRED 계산",
+      lambda: _breadth_h(3), risk=+1, desc="3개월 상승률 연율 기준"),
+    I("infl_br_6m", "Inflation Breadth 6개월(연율 3% 초과 비중)", "inflation", "Inflation Breadth", "%", "M", "FRED 계산",
+      lambda: _breadth_h(6), risk=+1, desc="6개월 상승률 연율 기준"),
+    I("infl_br_12m", "Inflation Breadth 12개월(3% 초과 비중)", "inflation", "Inflation Breadth", "%", "M", "FRED 계산",
+      lambda: _breadth_h(12), risk=+1,
+      desc="12개월(전년비) 상승률이 3%를 넘는 항목의 비율. 50% 이상이면 물가 압력이 절반 넘는 품목으로 확산"),
     I("infl_median", "구성항목 전년비 중앙값", "inflation", "Inflation Breadth", "%", "M", "계산",
       deps=LEAF, calc=_median_yoy(LEAF), risk=+1,
       desc="11개 구성항목 전년비의 중앙값. 에너지 같은 극단값 영향을 덜 받는 전반적 물가 수준"),
@@ -636,6 +640,40 @@ def _softbank_merge():
     except Exception:  # noqa: BLE001
         pass
     return base.sort_index()
+
+
+BREADTH_IDS = [  # 균등가중에 쓸 CPI·PCE 구성항목(FRED 월간 물가지수). 불러오지 못한 항목은 건너뜀
+    "CUSR0000SACL1E", "CUSR0000SEHA", "CUSR0000SEHC", "CPIUFDSL", "CPIENGSL", "CPIMEDSL", "CUSR0000SAS4",
+    "CUSR0000SETA01", "CUSR0000SETA02", "CUSR0000SETB", "CUSR0000SEHF01", "CUSR0000SEHF02", "CUSR0000SETG01",
+    "CUSR0000SETE", "CPIAPPSL", "CPIRECSL", "CPIEDUSL", "CUSR0000SAM1", "CUSR0000SAM2", "CUSR0000SAH3",
+    "CUSR0000SEHB", "CUSR0000SEGA", "CUSR0000SAF116", "CUSR0000SAF11",
+    "DGDSRG3M086SBEA", "DSERRG3M086SBEA", "DFXARG3M086SBEA", "DNRGRG3M086SBEA",
+]
+_BR_CACHE = {}
+
+
+def _breadth_levels():
+    if "x" not in _BR_CACHE:
+        ok, bad = {}, []
+        for sid in BREADTH_IDS:
+            try:
+                x = S.fred(sid).dropna()
+                x.index = x.index.to_period("M").to_timestamp()
+                ok[sid] = x.groupby(level=0).last()
+            except Exception:  # noqa: BLE001
+                bad.append(sid)
+        print(f"  [진단] Inflation Breadth 구성항목 {len(ok)}개 사용, 실패 {len(bad)}개: {bad}")
+        _BR_CACHE["x"] = pd.concat(ok, axis=1)
+    return _BR_CACHE["x"]
+
+
+def _breadth_h(n, th=3.0):
+    """n개월 상승률을 연율로 환산한 값이 th%를 넘는 항목의 비율(%)."""
+    x = _breadth_levels()
+    g = ((x / x.shift(n)) ** (12.0 / n) - 1) * 100
+    cnt = g.notna().sum(axis=1)
+    out = ((g > th).sum(axis=1) / cnt * 100)[cnt >= max(5, int(x.shape[1] * 0.7))]
+    return out.dropna()
 
 
 def _ann3(sid):
