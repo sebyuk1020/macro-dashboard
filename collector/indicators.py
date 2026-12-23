@@ -55,6 +55,27 @@ def fresh_fred(sid, col, kind="nominal", minus=None):
     return run
 
 
+def _comp_frame(d, ids):
+    x = pd.concat([d[i].dropna().rename(i) for i in ids], axis=1)
+    x.index = x.index.to_period("M").to_timestamp()
+    x = x.groupby(level=0).last()
+    return x.dropna(thresh=len(ids) - 1)
+
+
+def _breadth(ids, th):
+    def f(d):
+        x = _comp_frame(d, ids)
+        return ((x > th).sum(axis=1) / x.notna().sum(axis=1) * 100).dropna()
+    return f
+
+
+def _median_yoy(ids):
+    return lambda d: _comp_frame(d, ids).median(axis=1).dropna()
+
+
+LEAF = ['cpi_core_goods', 'cpi_rent', 'cpi_oer', 'cpi_food', 'cpi_energy', 'cpi_medical', 'cpi_transp_svc', 'pce_goods', 'pce_services', 'pce_food', 'pce_energy']
+
+
 def fred(sid, **kw):
     return lambda: S.fred(sid, **kw)
 
@@ -379,6 +400,15 @@ INDICATORS = [
     I("cpi_pce_gap", "근원 CPI − 근원 PCE 격차", "inflation", "물가 모멘텀(3개월 연율)", "%p", "M", "FRED 계산",
       deps=["core_cpi", "core_pce"], calc=align_diff("core_cpi", "core_pce"),
       desc="CPI는 주거 비중이 크고 PCE는 의료·금융서비스 비중이 큼. 격차가 커지면 주거 쪽 영향"),
+    I("infl_breadth_3", "Inflation Breadth: 전년비 3% 초과 항목 비중", "inflation", "Inflation Breadth", "%", "M", "계산",
+      deps=LEAF, calc=_breadth(LEAF, 3.0), risk=+1,
+      desc="CPI 7개·PCE 4개 구성항목 중 전년비 상승률이 3%를 넘는 항목의 비율. 물가 압력이 일부 품목(예: 에너지)에 몰렸는지 전반으로 퍼졌는지 구분"),
+    I("infl_breadth_2", "Inflation Breadth: 전년비 2% 초과 항목 비중", "inflation", "Inflation Breadth", "%", "M", "계산",
+      deps=LEAF, calc=_breadth(LEAF, 2.0), risk=+1,
+      desc="구성항목 중 연준 목표(2%)를 넘는 항목의 비율"),
+    I("infl_median", "구성항목 전년비 중앙값", "inflation", "Inflation Breadth", "%", "M", "계산",
+      deps=LEAF, calc=_median_yoy(LEAF), risk=+1,
+      desc="11개 구성항목 전년비의 중앙값. 에너지 같은 극단값 영향을 덜 받는 전반적 물가 수준"),
     I("pce_goods", "PCE 상품", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DGDSRG3M086SBEA"), tf="yoy", risk=+1),
     I("pce_services", "PCE 서비스", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DSERRG3M086SBEA"), tf="yoy", risk=+1),
     I("pce_food", "PCE 식품(가정용)", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DFXARG3M086SBEA"), tf="yoy", risk=+1),

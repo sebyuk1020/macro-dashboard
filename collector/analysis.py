@@ -272,7 +272,7 @@ def _fmt(v, dec=2):
 
 def commentary(rows: dict, cyc: dict) -> dict:
     """카테고리별 자동 해석 문장."""
-    c = {k: [] for k in ("overview", "policy", "liquidity", "rates", "credit", "ai", "risk", "macro", "fx")}
+    c = {k: [] for k in ("overview", "policy", "liquidity", "rates", "credit", "ai", "risk", "macro", "inflation", "fx")}
 
     def r(i):
         return rows.get(i, {})
@@ -361,6 +361,36 @@ def commentary(rows: dict, cyc: dict) -> dict:
         c["risk"].append(f"NFCI {v:+.3f} → 금융여건 {'평균보다 완화적' if v < 0 else '평균보다 긴축적'}.")
     if r("usdjpy_rv"):
         c["risk"].append(f"USD/JPY 1개월 실현변동성 {r('usdjpy_rv')['last']:.1f}%(3년 백분위 {_fmt(r('usdjpy_rv')['pct3y'],0)}).")
+
+    # 물가 세부
+    def _l(i):
+        return r(i).get("last") if r(i) else None
+    if _l("cpi_supercore") is not None and _l("cpi_shelter") is not None:
+        t = (f"CPI 슈퍼코어(주거 제외 서비스) 전년비 {_l('cpi_supercore'):.2f}%, 주거 {_l('cpi_shelter'):.2f}%, "
+             f"근원 서비스 {_l('cpi_core_services'):.2f}% vs 근원 상품 {_l('cpi_core_goods'):.2f}%")
+        c["inflation"].append(t + ("." if _l("cpi_core_services") is None else
+                              (" → 서비스가 상품보다 끈적함(임금·주거 경로)." if _l("cpi_core_services") > (_l("cpi_core_goods") or 0) + 1 else ".")))
+    if _l("cpi_energy") is not None and _l("cpi_food") is not None:
+        c["inflation"].append(f"에너지 CPI {_l('cpi_energy'):+.1f}%, 식품 CPI {_l('cpi_food'):+.1f}% (전년비) — "
+                              + ("에너지가 헤드라인을 근원보다 끌어올리는 중." if _l("cpi_energy") > 5 else "에너지 기여는 제한적."))
+    if _l("core_cpi_3m") is not None and _l("core_pce_3m") is not None:
+        t = f"3개월 연율: 근원 CPI {_l('core_cpi_3m'):.2f}%, 근원 PCE {_l('core_pce_3m'):.2f}%"
+        if r("core_cpi") and r("core_cpi").get("last") is not None:
+            d_ = _l("core_cpi_3m") - r("core_cpi")["last"]
+            t += f" (전년비 대비 {d_:+.2f}%p → {'단기 가속' if d_ > 0.2 else '단기 둔화' if d_ < -0.2 else '전년비와 비슷'})"
+        c["inflation"].append(t + ".")
+    if _l("infl_breadth_3") is not None:
+        b3, b2, md = _l("infl_breadth_3"), _l("infl_breadth_2"), _l("infl_median")
+        t = f"Inflation Breadth: 구성항목 11개 중 3% 초과 {b3:.0f}%, 2% 초과 {b2:.0f}%"
+        if md is not None:
+            t += f", 중앙값 {md:.2f}%"
+        pc = r("infl_breadth_3").get("pct3y")
+        if pc is not None:
+            t += f" (3년 백분위 {pc:.0f})"
+        t += " → " + ("물가 압력이 광범위하게 퍼진 상태." if b3 >= 60 else "물가 압력이 일부 품목에 집중된 상태." if b3 <= 35 else "확산 정도는 중간.")
+        c["inflation"].append(t)
+    if _l("cpi_pce_gap") is not None:
+        c["inflation"].append(f"근원 CPI − 근원 PCE 격차 {_l('cpi_pce_gap'):+.2f}%p (CPI는 주거 비중이 큼).")
 
     # 실물
     if r("core_pce") and r("core_cpi"):
@@ -474,7 +504,7 @@ RADAR = [
      + [(f"vol_{t}", 1) for t in ("nvda", "msft", "googl", "amzn", "meta", "orcl", "crwv", "nbis", "iren", "apld")]),
     ("kr", "한국 증시", [("kospi_dd", -1), ("vkospi", 1), ("kospi_rv", 1), ("sox_dd", -1), ("ewy_spy", -1), ("kr_foreign", -1),
                       ("kr_deposit", -1), ("kr_margin", 1)]),
-    ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("real10", 1), ("mort30", 1),
+    ("rates", "물가·금리 부담", [("core_pce", 1), ("pce", 1), ("cpi", 1), ("cpi_supercore", 1), ("infl_breadth_3", 1), ("real10", 1), ("mort30", 1),
                              ("ust10y", 1), ("move", 1), ("ism_prices", 1), ("ppi_fd", 1), ("ppi_core", 1)]),
     ("external", "대외(달러·유럽·엔)", [("dxy", 1), ("usdkrw", 1), ("fr_de", 1), ("eu_banks_rel", -1),
                                   ("fr_bank_vol", 1), ("jgb10y", 1)]),
