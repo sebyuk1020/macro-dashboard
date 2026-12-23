@@ -381,12 +381,8 @@ INDICATORS = [
       desc="CPI는 주거 비중이 크고 PCE는 의료·금융서비스 비중이 큼. 격차가 커지면 주거 쪽 영향"),
     I("pce_goods", "PCE 상품", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DGDSRG3M086SBEA"), tf="yoy", risk=+1),
     I("pce_services", "PCE 서비스", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DSERRG3M086SBEA"), tf="yoy", risk=+1),
-    I("pce_housing", "PCE 주거·공공요금", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DHUTRG3M086SBEA"), tf="yoy", risk=+1),
     I("pce_food", "PCE 식품(가정용)", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DFXARG3M086SBEA"), tf="yoy", risk=+1),
     I("pce_energy", "PCE 에너지", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DNRGRG3M086SBEA"), tf="yoy", risk=+1),
-    I("pce_health", "PCE 의료", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DHLCRG3M086SBEA"), tf="yoy", risk=+1),
-    I("pce_transp", "PCE 교통서비스", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DTRSRG3M086SBEA"), tf="yoy", risk=+1),
-    I("pce_foodsvc", "PCE 외식·숙박", "inflation", "PCE 세부", "% YoY", "M", "FRED", fred("DFSARG3M086SBEA"), tf="yoy", risk=+1),
 
     I("ism", "ISM 제조업 PMI", "macro", "미국 경기", "pt", "M", "ISM 보도자료(누적)",
       lambda: _history("ism"), dec=1, desc="50 이상 확장. 뉴스 헤드라인에서 매월 누적 수집"),
