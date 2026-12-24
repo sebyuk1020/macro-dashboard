@@ -532,6 +532,15 @@ INDICATORS = [
     I("copper", "구리", "fx", "기타 원자재", "$/lb", "D", "Yahoo", yh("HG=F"), dec=3,
       desc="경기 민감 원자재"),
     # ---- 물가에 영향을 주는 주요 원자재 (일간은 Yahoo 선물, 월간은 FRED(IMF 월평균 / 미국 PPI))
+    # ---- 주요국 실질실효환율(BIS 광의, 2020=100, 월간). 높을수록 통화가 물가 대비 고평가
+    I("reer_kr", "한국 실질실효환율", "fx", "실질실효환율(BIS)", "지수(2020=100)", "M", "FRED(BIS)", fred("RBKRBIS"), dec=1,
+      desc="교역상대국 물가 수준을 반영한 원화 가치. 100 위=고평가, 아래=저평가. 월간"),
+    I("reer_jp", "일본 실질실효환율", "fx", "실질실효환율(BIS)", "지수(2020=100)", "M", "FRED(BIS)", fred("RBJPBIS"), dec=1,
+      desc="엔의 실질 가치. 낮을수록 엔이 구매력 기준으로 저평가"),
+    I("reer_cn", "중국 실질실효환율", "fx", "실질실효환율(BIS)", "지수(2020=100)", "M", "FRED(BIS)", fred("RBCNBIS"), dec=1),
+    I("reer_us", "미국 실질실효환율", "fx", "실질실효환율(BIS)", "지수(2020=100)", "M", "FRED(BIS)", fred("RBUSBIS"), dec=1,
+      desc="달러의 실질 가치. 높을수록 달러 고평가"),
+    I("reer_eu", "유로존 실질실효환율", "fx", "실질실효환율(BIS)", "지수(2020=100)", "M", "FRED(BIS)", fred("RBXMBIS"), dec=1),
     I("silver", "은", "fx", "금속·광물", "$/oz", "D", "Yahoo", yh("SI=F"), dec=2, desc="귀금속이자 태양광·전자 산업용 수요"),
     I("aluminum", "알루미늄", "fx", "금속·광물", "$/톤", "D", "Yahoo(COMEX)/FRED(IMF)", first_ok(yh("ALI=F"), fred("PALUMUSDM")), dec=0,
       desc="에너지 집약 금속. 포장·자동차·건설 원가에 영향. 일간 선물(없으면 IMF 월평균)"),

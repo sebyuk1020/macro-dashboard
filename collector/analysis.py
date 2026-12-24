@@ -490,6 +490,13 @@ def commentary(rows: dict, cyc: dict) -> dict:
         c["fx"].append(f"원/달러 {r('usdkrw')['last']:,.1f}원(1개월 {_fmt(chg('usdkrw'),1)}%), DXY {r('dxy').get('last',0):.1f}.")
     if r("crack321"):
         c["fx"].append(f"WTI ${r('wti').get('last',0):.1f}, 3-2-1 크랙 ${r('crack321')['last']:.1f}/bbl.")
+    _re = [(l, r(k)) for l, k in (("한국", "reer_kr"), ("일본", "reer_jp"), ("중국", "reer_cn"), ("미국", "reer_us"), ("유로존", "reer_eu")) if r(k)]
+    if _re:
+        t = "BIS 실질실효환율(2020=100, " + _re[0][1]["date"][:7] + "): " + ", ".join(f"{l} {x['last']:.1f}" for l, x in _re)
+        lo = min(_re, key=lambda z: z[1]["last"])
+        hi = max(_re, key=lambda z: z[1]["last"])
+        t += f" → {hi[0]} 통화가 가장 고평가, {lo[0]} 통화가 가장 저평가"
+        c["fx"].append(t + ".")
     return c
 
 
