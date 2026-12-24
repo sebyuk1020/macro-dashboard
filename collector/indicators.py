@@ -531,6 +531,27 @@ INDICATORS = [
     I("gold", "금", "fx", "기타 원자재", "$/oz", "D", "Yahoo", yh("GC=F"), dec=0),
     I("copper", "구리", "fx", "기타 원자재", "$/lb", "D", "Yahoo", yh("HG=F"), dec=3,
       desc="경기 민감 원자재"),
+    # ---- 물가에 영향을 주는 주요 원자재 (일간은 Yahoo 선물, 월간은 FRED(IMF 월평균 / 미국 PPI))
+    I("silver", "은", "fx", "금속·광물", "$/oz", "D", "Yahoo", yh("SI=F"), dec=2, desc="귀금속이자 태양광·전자 산업용 수요"),
+    I("aluminum", "알루미늄", "fx", "금속·광물", "$/톤", "D", "Yahoo(COMEX)/FRED(IMF)", first_ok(yh("ALI=F"), fred("PALUMUSDM")), dec=0,
+      desc="에너지 집약 금속. 포장·자동차·건설 원가에 영향. 일간 선물(없으면 IMF 월평균)"),
+    I("lithium", "리튬(대용: 리튬·배터리 ETF)", "fx", "금속·광물", "$", "D", "Yahoo", yh("LIT"), dec=2, proxy="LIT ETF",
+      desc="리튬 현물·선물은 무료 일간 데이터가 없어 글로벌 리튬·배터리 기업 ETF로 대신합니다. 가격 방향 참고용"),
+    I("steel_hrc", "미국 열연코일(HRC) 선물", "fx", "금속·광물", "$/톤", "D", "Yahoo", yh("HRC=F"), dec=0, desc="철강 가격의 대용 지표"),
+    I("iron_scrap", "철스크랩(미국 PPI)", "fx", "금속·광물", "% YoY", "M", "FRED(BLS)", fred("WPU1012"), tf="yoy",
+      desc="미국 생산자물가 중 철 및 강 스크랩. 전기로 제강 원료. 월간·전년비"),
+    I("iron_ore", "철광석", "fx", "금속·광물", "$/톤", "M", "FRED(IMF)", fred("PIORECRUSDM"), dec=1, desc="중국 철강 수요의 바로미터(월평균)"),
+    I("soybean", "대두", "fx", "농산물·식품", "¢/부셸", "D", "Yahoo", yh("ZS=F"), dec=1, risk=+1, desc="사료·식용유 원료"),
+    I("corn", "옥수수", "fx", "농산물·식품", "¢/부셸", "D", "Yahoo", yh("ZC=F"), dec=1, risk=+1, desc="사료·에탄올 원료"),
+    I("sugar", "설탕(11번)", "fx", "농산물·식품", "¢/lb", "D", "Yahoo", yh("SB=F"), dec=2, risk=+1, desc="가공식품·음료 원가"),
+    I("wheat", "밀", "fx", "농산물·식품", "¢/부셸", "D", "Yahoo", yh("ZW=F"), dec=1, risk=+1),
+    I("ammonia", "암모니아·질소비료(미국 PPI)", "fx", "비료·화학", "% YoY", "M", "FRED(BLS)",
+      first_ok(fred("PCU325311325311"), fred("WPU065301")), tf="yoy", risk=+1,
+      desc="암모니아는 무료 일간 시세가 없어 미국 질소질 비료 생산자물가로 대신합니다. 천연가스 가격과 연동. 월간·전년비", proxy="질소비료 PPI"),
+    I("phosphate", "인·인산비료(미국 PPI)", "fx", "비료·화학", "% YoY", "M", "FRED(BLS)",
+      first_ok(fred("PCU325312325312"), fred("PCU325312325312P")), tf="yoy", risk=+1,
+      desc="인산 비료 생산자물가(DAP·인광석 가격이 반영). 식량 가격의 선행 요인. 월간·전년비", proxy="인산비료 PPI"),
+    I("natgas", "천연가스(헨리허브)", "fx", "비료·화학", "$/MMBtu", "D", "Yahoo", yh("NG=F"), dec=2, risk=+1, desc="암모니아·질소비료의 핵심 원료"),
 ]
 
 # 계산에만 쓰이는 숨은 시리즈 (대시보드에 표시 안 함)
