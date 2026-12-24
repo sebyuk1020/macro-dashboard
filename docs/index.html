@@ -154,7 +154,7 @@ const COMPARE = {
   risk:[["FINRA 마진부채 vs 대기자금",["margin_debt","finra_cash","finra_margin_cr"]],["변동성",["vix","move"]]],
   inflation:[["CPI 헤드라인 vs 근원",["cpi","core_cpi"]],["CPI 상품 vs 서비스",["cpi_core_goods","cpi_core_services","cpi_supercore"]],["CPI 주거",["cpi_shelter","cpi_rent","cpi_oer"]],["CPI 식품·에너지",["cpi_food","cpi_energy"]],["CPI 의료·교통서비스",["cpi_medical","cpi_transp_svc"]],["PCE 헤드라인 vs 근원",["pce","core_pce"]],["PCE 상품 vs 서비스",["pce_goods","pce_services"]],["PCE 식품·에너지",["pce_food","pce_energy"]],["구성항목 중앙값 vs 근원",["infl_median","core_cpi","core_pce"]],["3개월 연율(모멘텀)",["core_cpi_3m","cpi_supercore_3m","core_pce_3m"]],["근원 CPI − 근원 PCE",["cpi_pce_gap"]]],
   macro:[["미국 물가",["cpi","core_cpi","pce","core_pce"]],["소매판매 vs 재고",["real_retail","retail_inv"]],["무역 물가",["imp_china","china_ppi","imp_ppi_ratio"]],["한국 경기",["kr_cli","kr_coi"]]],
-  fx:[["실질실효환율(BIS, 2020=100)",["reer_kr","reer_jp","reer_cn","reer_us","reer_eu"]],["유가",["wti","brent","dubai"]],["정제마진",["crack321","diesel_crack"]],["귀금속·산업금속",["silver","aluminum","copper","gold"]],["철강 원료",["steel_hrc","iron_scrap","iron_ore"]],["곡물·설탕",["soybean","corn","wheat","sugar"]],["비료·원료",["ammonia","phosphate","natgas"]],["리튬(ETF 대용)",["lithium"]]]
+  fx:[["원/달러 vs 달러인덱스",["usdkrw","dxy"]],["원화 상대지표(원/달러÷DXY)",["krw_vs_dxy"]],["원화·달러 실질가치 비율",["reer_rel_us_kr"]],["실질실효환율(BIS, 2020=100)",["reer_kr","reer_jp","reer_cn","reer_us","reer_eu"]],["유가",["wti","brent","dubai"]],["정제마진",["crack321","diesel_crack"]],["귀금속·산업금속",["silver","aluminum","copper","gold"]],["철강 원료",["steel_hrc","iron_scrap","iron_ore"]],["곡물·설탕",["soybean","corn","wheat","sugar"]],["비료·원료",["ammonia","phosphate","natgas"]],["리튬(ETF 대용)",["lithium"]]]
 };
 const REFS = {reer_kr:100,reer_jp:100,reer_cn:100,reer_us:100,reer_eu:100,cb_expectations:80,infl_br_1m:50,infl_br_3m:50,infl_br_6m:50,infl_br_12m:50,cb_labor_diff:0,cb_income_net:0,t5y2y:0,t10y2y:0,t10y3m:0,sofr_effr:0,sofr_iorb:0,nfci:0,anfci:0,ism:50,ism_prices:50,ism_new_orders:50,ism_production:50,ism_employment:50,ism_services:50,ism_services_new_orders:50,ism_services_employment:50,ism_services_prices:50,philly:0,empire:0,cfnai:-0.7,kr_cli:100,kr_coi:100,margin_net:0,real_retail:0,imp_ppi_ratio:0,us_kr_policy:0,jpy_cot:0,kr_ca:0};
 const PERIODS = [["6M",182],["1Y",365],["3Y",1095],["5Y",1826],["전체",99999]];
@@ -365,6 +365,19 @@ function renderCategory(cat){
      <div class="legend">${bi.map((i,k)=>`<span><i style="background:var(${SERIES_VARS[k]})"></i>${["1개월","3개월","6개월","12개월"][k]} <b class="num">${fmt(D.rows[i].last,1)}%</b></span>`).join("")}</div>
      <div class="cv" style="height:320px"><canvas data-ids="${bi.join(",")}" data-mode="raw"></canvas></div>
      <div class="muted small">점선 50% = 절반 이상 품목이 3% 초과. 12개월은 전년비, 나머지는 해당 기간 상승률을 1년 단위로 환산.</div></div>`;
+  }
+  if(cat==="fx"&&D.rows.usdkrw&&D.rows.dxy){
+    const U=D.rows.usdkrw,X=D.rows.dxy; let rowsH="";
+    for(const [k,nm] of [["w1","1주"],["m1","1개월"],["m3","3개월"],["y1","1년"]]){
+      const p=U[k],dd=X[k]; if(p==null||dd==null) continue; const base=X.last-dd; if(base<=0) continue;
+      const pair=Math.log(1+p/100)*100, usd=Math.log((base+dd)/base)*100, krw=pair-usd;
+      const lu=usd>=0.5?"달러 강세":usd<=-0.5?"달러 약세":"달러 중립", lk=krw>=0.5?"원화 고유 약세":krw<=-0.5?"원화 고유 강세":"원화 중립";
+      const lead=Math.abs(usd)<0.5&&Math.abs(krw)<0.5?"큰 변화 없음":Math.abs(usd)>Math.abs(krw)?"달러 요인 주도":"원화 고유 요인 주도";
+      const cl=v=>v>=0?"var(--bad,#d9534f)":"var(--good,#2e9e6b)";
+      rowsH+=`<tr><td>${nm}</td><td class="num" style="color:${cl(pair)}">${pair>0?"+":""}${fmt(pair,1)}%</td><td class="num">${usd>0?"+":""}${fmt(usd,1)}%</td><td class="num">${krw>0?"+":""}${fmt(krw,1)}%</td><td>${lu} · ${lk}</td><td><b>${lead}</b></td></tr>`;
+    }
+    h+=`<div class="sec-title">원/달러 변동 요인 분해 <span class="muted small" style="font-weight:400">달러 전반의 강·약세 vs 원화만의 강·약세</span></div><div class="tbl-wrap"><table><thead><tr><th>기간</th><th>원/달러 변화</th><th>달러(DXY) 기여</th><th>원화 고유 기여</th><th>판단</th><th>주도 요인</th></tr></thead><tbody>${rowsH}</tbody></table></div>
+    <div class="muted small" style="margin:6px 2px">원/달러 변화(로그) = 달러인덱스 변화 + 원화 고유 변화. 원/달러가 오르면 원화 약세(빨강). 기여 ±0.5% 미만은 중립. 실질실효환율(월간)은 아래 그래프에서 원화·달러의 실질 가치를 비교합니다.</div>`;
   }
   h+=tableHtml(ids);
   h+=`<div class="muted small" style="margin:6px 2px">행을 누르면 아래 그래프로 이동합니다. 변화량 색: 빨강 = 위험 쪽 이동, 초록 = 완화 쪽 이동. ‘대용’ 표시는 유료 지표 대신 쓰는 무료 지표입니다.</div>`;

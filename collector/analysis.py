@@ -490,6 +490,34 @@ def commentary(rows: dict, cyc: dict) -> dict:
         c["fx"].append(f"원/달러 {r('usdkrw')['last']:,.1f}원(1개월 {_fmt(chg('usdkrw'),1)}%), DXY {r('dxy').get('last',0):.1f}.")
     if r("crack321"):
         c["fx"].append(f"WTI ${r('wti').get('last',0):.1f}, 3-2-1 크랙 ${r('crack321')['last']:.1f}/bbl.")
+    # 원/달러 변동 요인 분해(달러 강·약세 vs 원화 고유 강·약세): ln(원/달러) = ln(DXY) + ln(원/달러÷DXY)
+    if r("usdkrw") and r("dxy") and r("dxy").get("last"):
+        def _dec(k):
+            p_, dd = r("usdkrw").get(k), r("dxy").get(k)
+            if p_ is None or dd is None:
+                return None
+            base = r("dxy")["last"] - dd
+            if base <= 0:
+                return None
+            pair = math.log(1 + p_ / 100) * 100
+            usd = math.log((base + dd) / base) * 100
+            return pair, usd, pair - usd
+
+        def _lab(v, up, dn):
+            return up if v >= 0.5 else dn if v <= -0.5 else "중립"
+        parts = []
+        for k, nm in (("m1", "1개월"), ("m3", "3개월"), ("y1", "1년")):
+            x = _dec(k)
+            if not x:
+                continue
+            pair, usd, krw = x
+            lead = "달러 요인" if abs(usd) > abs(krw) else "원화 고유 요인"
+            parts.append(f"{nm}: 원/달러 {pair:+.1f}% = 달러 {usd:+.1f}%({_lab(usd, '강세', '약세')}) + 원화 고유 {krw:+.1f}%({_lab(krw, '약세', '강세')}) → {lead} 주도")
+        if parts:
+            c["fx"].append("원/달러 변동 요인 분해 — " + " / ".join(parts) + ". (달러 = 달러인덱스 변화, 원화 고유 = 달러 전반 움직임을 뺀 원화만의 움직임)")
+        if r("reer_kr") and r("reer_us"):
+            c["fx"].append(f"실질실효환율 3개월 변화: 원화 {r('reer_kr')['m3']:+.1f}%, 달러 {r('reer_us')['m3']:+.1f}% "
+                           f"→ 실질 기준으로 {'원화가 달러보다 더 많이 회복' if r('reer_kr')['m3'] > r('reer_us')['m3'] else '달러가 원화보다 더 강해짐'}.")
     _re = [(l, r(k)) for l, k in (("한국", "reer_kr"), ("일본", "reer_jp"), ("중국", "reer_cn"), ("미국", "reer_us"), ("유로존", "reer_eu")) if r(k)]
     if _re:
         t = "BIS 실질실효환율(2020=100, " + _re[0][1]["date"][:7] + "): " + ", ".join(f"{l} {x['last']:.1f}" for l, x in _re)
