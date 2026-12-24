@@ -152,7 +152,7 @@ const COMPARE = {
   credit:[["회사채 스프레드",["hy_oas","bbb_oas","ig_oas"]],["CDS 지수 대용(ETF 비율)",["cdx_hy_px","cdx_ig_px"]]],
   ai:[["빅테크 1년 고점대비 낙폭",["dd_msft","dd_googl","dd_amzn","dd_meta","dd_orcl"]],["네오클라우드 1년 고점대비 낙폭",["dd_crwv","dd_nbis","dd_iren","dd_apld"]]],
   risk:[["FINRA 마진부채 vs 대기자금",["margin_debt","finra_cash","finra_margin_cr"]],["변동성",["vix","move"]]],
-  inflation:[["CPI 헤드라인 vs 근원",["cpi","core_cpi"]],["CPI 상품 vs 서비스",["cpi_core_goods","cpi_core_services","cpi_supercore"]],["CPI 주거",["cpi_shelter","cpi_rent","cpi_oer"]],["CPI 식품·에너지",["cpi_food","cpi_energy"]],["CPI 의료·교통서비스",["cpi_medical","cpi_transp_svc"]],["PCE 헤드라인 vs 근원",["pce","core_pce"]],["PCE 상품 vs 서비스",["pce_goods","pce_services"]],["PCE 식품·에너지",["pce_food","pce_energy"]],["Inflation Breadth (1·3·6·12개월, 연율 3% 초과 비중)",["infl_br_1m","infl_br_3m","infl_br_6m","infl_br_12m"]],["구성항목 중앙값 vs 근원",["infl_median","core_cpi","core_pce"]],["3개월 연율(모멘텀)",["core_cpi_3m","cpi_supercore_3m","core_pce_3m"]],["근원 CPI − 근원 PCE",["cpi_pce_gap"]]],
+  inflation:[["CPI 헤드라인 vs 근원",["cpi","core_cpi"]],["CPI 상품 vs 서비스",["cpi_core_goods","cpi_core_services","cpi_supercore"]],["CPI 주거",["cpi_shelter","cpi_rent","cpi_oer"]],["CPI 식품·에너지",["cpi_food","cpi_energy"]],["CPI 의료·교통서비스",["cpi_medical","cpi_transp_svc"]],["PCE 헤드라인 vs 근원",["pce","core_pce"]],["PCE 상품 vs 서비스",["pce_goods","pce_services"]],["PCE 식품·에너지",["pce_food","pce_energy"]],["구성항목 중앙값 vs 근원",["infl_median","core_cpi","core_pce"]],["3개월 연율(모멘텀)",["core_cpi_3m","cpi_supercore_3m","core_pce_3m"]],["근원 CPI − 근원 PCE",["cpi_pce_gap"]]],
   macro:[["미국 물가",["cpi","core_cpi","pce","core_pce"]],["소매판매 vs 재고",["real_retail","retail_inv"]],["무역 물가",["imp_china","china_ppi","imp_ppi_ratio"]],["한국 경기",["kr_cli","kr_coi"]]],
   fx:[["유가",["wti","brent","dubai"]],["정제마진",["crack321","diesel_crack"]]]
 };
@@ -359,6 +359,13 @@ function renderCategory(cat){
   let h=`<div class="sec-title">${esc(label)}</div>`;
   const cm=(D.commentary||{})[cat]||[];
   if(cm.length) h+=`<div class="card" style="margin-bottom:14px"><ul class="bul">${cm.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  if(cat==="inflation"&&["infl_br_1m","infl_br_3m","infl_br_6m","infl_br_12m"].every(i=>D.rows[i])){
+    const bi=["infl_br_1m","infl_br_3m","infl_br_6m","infl_br_12m"];
+    h+=`<div class="chart-card wide" style="margin-bottom:14px"><div class="hd"><span class="t">US 물가 Inflation Breadth</span><span class="muted small">연율 3% 초과 항목 비중 · 월간 · 균등가중 · CPI·PCE 27개 구성항목</span></div>
+     <div class="legend">${bi.map((i,k)=>`<span><i style="background:var(${SERIES_VARS[k]})"></i>${["1개월","3개월","6개월","12개월"][k]} <b class="num">${fmt(D.rows[i].last,1)}%</b></span>`).join("")}</div>
+     <div class="cv" style="height:320px"><canvas data-ids="${bi.join(",")}" data-mode="raw"></canvas></div>
+     <div class="muted small">점선 50% = 절반 이상 품목이 3% 초과. 12개월은 전년비, 나머지는 해당 기간 상승률을 1년 단위로 환산.</div></div>`;
+  }
   h+=tableHtml(ids);
   h+=`<div class="muted small" style="margin:6px 2px">행을 누르면 아래 그래프로 이동합니다. 변화량 색: 빨강 = 위험 쪽 이동, 초록 = 완화 쪽 이동. ‘대용’ 표시는 유료 지표 대신 쓰는 무료 지표입니다.</div>`;
   if(cat==="ai") h+=renderCorp()+newsBlock("ai_credit","AI 인프라 신용 뉴스 (최근 3주)");
@@ -505,9 +512,9 @@ function baseOpts(unitLabel, ref){
 function makeChart(cv){
   const ids=cv.dataset.ids.split(",").filter(Boolean), mode=cv.dataset.mode||"raw";
   const endX=Math.max(...ids.map(i=>{const s=ser(i); return s.length?s[s.length-1].x:0;}));
-  const datasets=ids.map((id,k)=>{ const col=css(SERIES_VARS[k%8]); return {label:META[id].name,data:tsData(id,mode,endX),borderColor:col,backgroundColor:col,borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0,stepped:META[id].freq==="D"&&META[id].cat==="policy"?"before":false,_dec:mode==="raw"?META[id].dec:2}; });
+  const datasets=ids.map((id,k)=>{ const col=css(SERIES_VARS[k%8]); return {label:META[id].name,data:tsData(id,mode,endX),borderColor:col,backgroundColor:col,borderWidth:id==='infl_br_12m'?3.6:2,pointRadius:(id.startsWith('infl_br_')?(c=>c.dataIndex===c.dataset.data.length-1?4.5:2):0),pointHoverRadius:4,tension:0,stepped:META[id].freq==="D"&&META[id].cat==="policy"?"before":false,_dec:mode==="raw"?META[id].dec:2}; });
   const unit = mode==="raw" ? META[ids[0]].unit : "";
-  const ref = mode==="raw" ? (ids.length===1 ? REFS[ids[0]] : (ids.every(i=>REFS[i]===0)?0:undefined)) : (mode==="index"?100:0);
+  const ref = mode==="raw" ? (ids.length===1 ? REFS[ids[0]] : (REFS[ids[0]]!==undefined&&ids.every(i=>REFS[i]===REFS[ids[0]])?REFS[ids[0]]:undefined)) : (mode==="index"?100:0);
   const o=baseOpts(unit,ref);
   const xs=datasets.flatMap(d=>d.data.length?[d.data[0].x]:[]);
   if(xs.length){ o.scales.x.min=Math.min(...xs); o.scales.x.max=endX; }
