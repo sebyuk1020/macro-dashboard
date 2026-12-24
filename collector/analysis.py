@@ -390,6 +390,62 @@ def commentary(rows: dict, cyc: dict) -> dict:
         if b1 is not None:
             t += f", 단기(1개월)는 12개월 대비 {'더 넓음(재가속 신호)' if b1 > b12 + 5 else '더 좁음(둔화 신호)' if b1 < b12 - 5 else '비슷함'}"
         c["inflation"].append(t + ".")
+    # 원자재가 물가에 주는 압력
+    def _yy(i):
+        """전년비 %: 월간 PPI는 최근값 자체가 전년비, 가격 지표는 1년 변화율."""
+        x = r(i)
+        if not x:
+            return None
+        return x.get("last") if x.get("mode") != "pct" else x.get("y1")
+
+    def _pc(i):
+        return r(i).get("pct3y") if r(i) else None
+
+    def _fm(i, name):
+        v = _yy(i)
+        if v is None:
+            return None
+        pc = _pc(i)
+        return f"{name} {v:+.1f}%" + (f"(3년 백분위 {pc:.0f})" if pc is not None else "")
+
+    def _join(items):
+        return ", ".join(x for x in items if x)
+
+    food = _join([_fm("soybean", "대두"), _fm("corn", "옥수수"), _fm("wheat", "밀"), _fm("sugar", "설탕")])
+    if food:
+        hot = [n for i, n in (("soybean", "대두"), ("sugar", "설탕"), ("wheat", "밀"), ("corn", "옥수수")) if (_yy(i) or 0) >= 10]
+        t = f"식품 원료(전년비): {food}"
+        if hot and r("cpi_food"):
+            t += f" → {'·'.join(hot)} 상승이 식품 CPI(현재 {_l('cpi_food'):+.1f}%)에 시차를 두고 반영될 수 있음"
+        elif r("cpi_food"):
+            t += f" → 식품 CPI({_l('cpi_food'):+.1f}%)를 추가로 밀어올릴 압력은 제한적"
+        c["inflation"].append(t + ".")
+    metal = _join([_fm("steel_hrc", "열연코일"), _fm("iron_scrap", "철스크랩 PPI"), _fm("aluminum", "알루미늄"), _fm("silver", "은"), _fm("iron_ore", "철광석")])
+    if metal:
+        t = f"금속·철강(전년비): {metal}"
+        st, al = _yy("steel_hrc"), _yy("aluminum")
+        if st is not None and st >= 20:
+            t += " → 철강 가격이 크게 올라 건설·자동차·기계 원가 압력(PPI 중간재 +14%와 같은 방향)"
+        if al is not None and al < 0:
+            t += "; 알루미늄은 하락해 일부 상쇄"
+        c["inflation"].append(t + ".")
+    fert = _join([_fm("ammonia", "암모니아(질소비료 PPI)"), _fm("phosphate", "인산비료 PPI"), _fm("natgas", "천연가스")])
+    if fert:
+        t = f"비료·에너지 원료: {fert}"
+        ng = _yy("natgas")
+        if ng is not None and ng < 0:
+            t += " → 천연가스가 내려 비료 원가는 완화 방향, 농산물 가격의 추가 상승 요인은 약함"
+        elif ng is not None:
+            t += " → 천연가스 상승이 비료·식량 가격으로 번질 수 있음"
+        c["inflation"].append(t + ".")
+    if r("lithium"):
+        c["inflation"].append(f"리튬·배터리 ETF(리튬 가격 대용) 전년비 {_yy('lithium'):+.1f}%, 3개월 {r('lithium').get('m3', 0):+.1f}% — 전기차·배터리 원가 방향 참고용.")
+    hotc = [n for i, n in (("steel_hrc", "열연코일"), ("iron_scrap", "철스크랩"), ("soybean", "대두"), ("sugar", "설탕"), ("ammonia", "암모니아"),
+                           ("phosphate", "인산비료"), ("corn", "옥수수"), ("wheat", "밀"), ("aluminum", "알루미늄"), ("silver", "은"), ("natgas", "천연가스"))
+            if (_pc(i) or 0) >= 80]
+    if hotc:
+        c["inflation"].append(f"원자재 중 3년 백분위 80 이상(역사적 고점권): {', '.join(hotc)}.")
+
     if _l("cpi_pce_gap") is not None:
         c["inflation"].append(f"근원 CPI − 근원 PCE 격차 {_l('cpi_pce_gap'):+.2f}%p (CPI는 주거 비중이 큼).")
 
