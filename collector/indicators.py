@@ -788,6 +788,9 @@ _RISK_FIX = {
     "ust2y": +1, "jgb2y": +1, "de10y": +1, "it10y": +1, "imp_china": +1, "dxy": +1,        # 금리·물가·달러 부담
     "ism": -1, "empire": -1, "philly": -1, "oecd_cli_us": -1, "real_retail": -1,          # 성장 지표: 높을수록 안정
     "kr_cli": -1, "kr_coi": -1,
+    "steel_hrc": +1, "iron_scrap": +1, "dubai": +1, "used_car_cpi": +1,                  # 원가·물가 부담: 높을수록 부담
+    "sofr_vol": +1,                                                                       # 레포 거래 급증 = 단기자금 압박
+    "rrp": -1, "ism_services": -1, "sox": -1,                                             # 낮을수록 위험(완충 소진·성장 둔화·위험선호 약화)
 }
 for _m in INDICATORS:
     if _m["id"] in _RISK_FIX and not _m.get("risk"):

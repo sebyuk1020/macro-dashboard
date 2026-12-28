@@ -58,6 +58,12 @@ def summarize(meta: dict, s: pd.Series) -> dict:
             sig = "주의"
         elif hot <= 20:
             sig = "안정"
+    elif p is not None and not r:
+        # 위험 방향이 없는 지표(환율·정책금리 수준 등): 좋다/나쁘다는 판단 없이 역사적 위치만 표시
+        if p >= 90:
+            sig = "고점권"
+        elif p <= 10:
+            sig = "저점권"
     out["signal"] = sig
     stale_days = {"D": 7, "W": 16, "M": 75, "Q": 150}[meta["freq"]]
     out["stale"] = bool((pd.Timestamp.today() - last_d).days > stale_days)

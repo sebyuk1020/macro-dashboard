@@ -186,12 +186,12 @@ function fmtChg(id, v){
   return `<span class="${cls}">${arrow} ${txt}</span>`;
 }
 function sigHtml(s){
-  const map={"경고":"--crit","주의":"--warn","안정":"--good","중립":"--text-3"};
+  const map={"경고":"--crit","주의":"--warn","안정":"--good","중립":"--text-3","고점권":"--s1","저점권":"--s1"};
   return `<span class="sig"><i style="background:var(${map[s]||"--text-3"})"></i>${esc(s||"–")}</span>`;
 }
 function sigWhy(m){
   const k=m.risk||0;
-  return k>0?"위험 방향: 값이 높을수록 위험(백분위가 높으면 경고·주의)":k<0?"위험 방향: 값이 낮을수록 위험(백분위가 낮으면 경고·주의, 높으면 안정)":"위험 방향 미지정: 수준이 극단이어도 신호는 항상 중립(참고용 지표)";
+  return k>0?"위험 방향: 값이 높을수록 위험(백분위가 높으면 경고·주의)":k<0?"위험 방향: 값이 낮을수록 위험(백분위가 낮으면 경고·주의, 높으면 안정)":"위험 방향 미지정: 좋고 나쁨을 판단하지 않는 지표. 3년 백분위 90 이상이면 고점권, 10 이하면 저점권으로만 표시(그 사이는 중립)";
 }
 function pbar(p){ if(p==null) return "–"; return `<span class="pbar"><b style="left:calc(${Math.max(0,Math.min(100,p))}% - 1px)"></b></span>${Math.round(p)}`; }
 function kst(iso){ try{ return new Date(iso).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}); }catch(e){ return iso; } }
@@ -244,7 +244,7 @@ function render(){
 
 // ---------- 표
 function tableHtml(ids, groupBy=true){
-  let html='<div class="tbl-wrap"><table><thead><tr><th>지표</th><th>최근값</th><th>기준일</th><th>1주</th><th>1개월</th><th>3개월</th><th>1년</th><th>3년 위치(백분위)</th><th title="3년 백분위를 위험 방향으로 환산한 값. 위험 방향이 정해진 지표만 신호가 나옵니다. 95 이상 경고 / 80 이상 주의 / 20 이하 안정 / 그 사이 중립. 방향이 없으면 항상 중립">신호 ⓘ</th><th>1년 추세</th></tr></thead><tbody>';
+  let html='<div class="tbl-wrap"><table><thead><tr><th>지표</th><th>최근값</th><th>기준일</th><th>1주</th><th>1개월</th><th>3개월</th><th>1년</th><th>3년 위치(백분위)</th><th title="3년 백분위를 위험 방향으로 환산한 값. 위험 방향이 정해진 지표만 신호가 나옵니다. 95 이상 경고 / 80 이상 주의 / 20 이하 안정 / 그 사이 중립. 방향이 없는 지표는 90 이상 고점권 / 10 이하 저점권(위험 판단 아님)">신호 ⓘ</th><th>1년 추세</th></tr></thead><tbody>';
   let last=null;
   for(const id of ids){
     const m=META[id], r=D.rows[id]; if(!m) continue;
