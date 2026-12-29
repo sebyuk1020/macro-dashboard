@@ -197,6 +197,7 @@ function pbar(p){ if(p==null) return "–"; return `<span class="pbar"><b style=
 function kst(iso){ try{ return new Date(iso).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}); }catch(e){ return iso; } }
 
 async function load(){
+  aiIdx=null;  // 데이터를 새로 불러올 때 분석 목록도 다시 받는다
   $("#main").innerHTML='<div class="loading">데이터 불러오는 중…</div>';
   try{
     const r = await fetch(DATA_URL + (DATA_URL.includes("?")?"&":"?") + "t=" + Date.now(), {cache:"no-store"});
