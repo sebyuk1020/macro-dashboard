@@ -433,7 +433,7 @@ INDICATORS = [
       desc="'일자리가 풍부하다'는 응답 비중 − '구하기 어렵다'는 비중. 줄어들수록 노동시장 약화"),
     I("cb_income_net", "가계소득 순기대치", "macro", "미국 소비·심리", "%p", "M", "컨퍼런스보드(수동 누적)",
       lambda: _history("cb_income_net"), risk=-1, dec=1,
-      desc="소득이 늘 것이라는 응답 − 줄 것이라는 응답"),
+      desc="소득이 늘 것이라는 응답 − 줄 것이라는 응답. 2026-06 이전은 보도자료의 두 응답 비율을 뺀 계산값"),
     I("cb_infl_1y", "1년 기대인플레이션(컨퍼런스보드)", "macro", "미국 소비·심리", "%", "M", "컨퍼런스보드(수동 누적)",
       lambda: _history("cb_infl_1y"), risk=+1, dec=1,
       desc="향후 12개월 물가 상승률에 대한 가계 기대. 시장 기대(BEI)보다 높게 나오는 경향"),
@@ -790,6 +790,8 @@ _RISK_FIX = {
     "kr_cli": -1, "kr_coi": -1,
     "steel_hrc": +1, "iron_scrap": +1, "dubai": +1, "used_car_cpi": +1,                  # 원가·물가 부담: 높을수록 부담
     "sofr_vol": +1,                                                                       # 레포 거래 급증 = 단기자금 압박
+    "ism_new_orders": -1, "ism_production": -1, "ism_employment": -1, "ism_services_new_orders": -1, "ism_services_employment": -1,
+    "ism_services_prices": +1,                                                            # ISM 세부: 신규주문·생산·고용은 낮을수록, 지불가격은 높을수록 부담
     "rrp": -1, "ism_services": -1, "sox": -1,                                             # 낮을수록 위험(완충 소진·성장 둔화·위험선호 약화)
 }
 for _m in INDICATORS:
