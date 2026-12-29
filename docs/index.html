@@ -645,10 +645,10 @@ async function renderPMI(m){
 
 async function renderAI(m){
   try{
-    if(!aiIdx){ const r=await fetch("analysis/index.json?"+Date.now()); if(!r.ok) throw new Error("목록 없음"); aiIdx=await r.json(); }
+    { const r=await fetch("analysis/index.json?"+Date.now(),{cache:"no-store"}); if(!r.ok) throw new Error("목록 없음"); aiIdx=await r.json(); }
     if(!aiIdx.length){ m.innerHTML=`<div class="card muted">저장된 분석이 아직 없습니다. 개요 탭의 분석용 프롬프트를 Claude 프로젝트에 붙여넣어 분석을 받은 뒤 '대시보드에 저장해줘'라고 요청하세요.</div>`; return; }
     const e=aiIdx[Math.min(aiSel,aiIdx.length-1)];
-    const r=await fetch("analysis/"+e.file+"?"+Date.now()); if(!r.ok) throw new Error("분석 파일 없음");
+    const r=await fetch("analysis/"+e.file+"?"+Date.now(),{cache:"no-store"}); if(!r.ok) throw new Error("분석 파일 없음");
     const md=await r.text();
     const ageDays=Math.floor((Date.now()-new Date(e.date+"T00:00:00+09:00"))/86400000);
     const stale=ageDays>=3;
