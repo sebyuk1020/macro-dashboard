@@ -99,8 +99,8 @@ def first_ok(*fns):
     return run
 
 
-def boj_rate():
-    """일본은행 무담보콜 익일물(정책금리 운용 목표) → 실패 시 수동 파일."""
+def boj_call_actual():
+    """일본은행 무담보콜 익일물 실제 시장 평균금리(일본은행 통계) → 실패 시 수동 파일."""
     try:
         return S.boj("FM01", "STRDCLUCON")
     except Exception:  # noqa: BLE001
@@ -108,6 +108,16 @@ def boj_rate():
         s = df.set_index("date")["rate"]
         idx = pd.date_range(s.index.min(), pd.Timestamp.today(), freq="D")
         return s.reindex(idx).ffill()
+
+
+def boj_rate():
+    """일본은행 정책금리(목표). 실제 콜금리는 목표보다 0.0x%p 낮게 형성되므로 가장 가까운 0.25%p 단계로 맞춘다.
+    2024-03-19 이전은 마이너스금리(-0.1%), 이후 7월 말까지는 '0~0.1%'(중간값 0.05%)."""
+    a = boj_call_actual()
+    t = (a / 0.25).round() * 0.25
+    t[a.index < pd.Timestamp("2024-03-19")] = -0.1
+    t[(a.index >= pd.Timestamp("2024-03-19")) & (a.index < pd.Timestamp("2024-07-31"))] = 0.05
+    return t
 
 
 def realized_vol(s: pd.Series, win=21) -> pd.Series:
@@ -190,8 +200,10 @@ INDICATORS = [
       desc="FOMC 연방기금금리 목표 범위 상단"),
     I("ecb_rate", "ECB 예금금리", "policy", "정책금리", "%", "D", "FRED", fred("ECBDFR"),
       desc="ECB의 실질적 정책금리(예금 퍼실리티 금리)"),
-    I("boj_rate", "일본 정책금리(무담보콜 O/N)", "policy", "정책금리", "%", "D", "일본은행", boj_rate,
-      desc="일본은행이 유도하는 무담보콜 익일물 금리"),
+    I("boj_rate", "일본 정책금리(목표)", "policy", "정책금리", "%", "D", "일본은행(콜금리를 목표 단계로 환산)", boj_rate,
+      desc="일본은행이 무담보콜 익일물 금리를 유도하는 목표 수준. 일본은행은 별도 기준금리를 공시하지 않고 이 목표를 정책금리로 삼음. 실제 시장금리는 아래 별도 지표"),
+    I("boj_call", "일본 무담보콜 O/N 실제금리", "policy", "정책금리", "%", "D", "일본은행", boj_call_actual, dec=3,
+      desc="은행끼리 담보 없이 하룻밤 빌려주는 시장의 실제 평균금리. 목표(정책금리)보다 보통 0.0x%p 낮게 형성"),
     I("bok_rate", "한국 기준금리", "policy", "정책금리", "%", "D", "한국은행 ECOS",
       first_ok(lambda: S.ecos("722Y001", "D", "0101000"), lambda: S.ecos("722Y001", "M", "0101000")),
       desc="한국은행 기준금리"),
