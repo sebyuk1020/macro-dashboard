@@ -431,10 +431,25 @@ function renderCorp(){
 function renderAuctions(){
   const a=D.auctions||[]; if(!a.length) return "";
   const recent=a.filter(x=>x.btc!=null).slice(0,14);
-  let h=`<div class="sec-title">미국 국채 입찰 결과 (최근)</div><div class="tbl-wrap"><table><thead><tr><th>입찰일</th><th>만기</th><th>낙찰금리</th><th>응찰률</th><th>해외(간접)</th><th>직접</th><th>딜러 인수</th></tr></thead><tbody>`;
+  let h=`<div class="sec-title">미국 국채 입찰 결과 (최근)</div><div class="tbl-wrap"><table><thead><tr><th>입찰일</th><th>만기</th><th>낙찰금리</th><th>응찰률</th><th>해외(간접)</th><th>직접</th><th>딜러 인수</th><th>수요 평가</th></tr></thead><tbody>`;
   const termKo=t=>{const m=/(\d+)-(Week|Year)(?:\s+(\d+)-Month)?/.exec(t||""); if(!m) return t||""; if(m[2]==="Week") return m[1]+"주"; return Math.round(+m[1]+(m[3]?+m[3]/12:0))+"년";};
-  for(const x of recent) h+=`<tr><td>${esc(x.date)}</td><td>${esc(termKo(x.term))}${x.reopen==="Yes"?' <span class="badge">재발행</span>':""}</td><td class="num">${fmt(x.high_yield,3)}%</td><td class="num">${fmt(x.btc,2)}</td><td class="num">${fmt(x.indirect_pct,1)}%</td><td class="num">${fmt(x.direct_pct,1)}%</td><td class="num">${fmt(x.dealer_pct,1)}%</td></tr>`;
-  h+=`</tbody></table></div><div class="muted small" style="margin:6px 2px">응찰률↓·딜러 인수 비중↑ = 수요 약화. 테일(입찰 직전 시장금리 대비 낙찰금리 차이)은 유료 데이터라 뉴스로 확인하세요.</div>`;
+  const yr=t=>{const m=/(\d+)-(Week|Year)(?:\s+(\d+)-Month)?/.exec(t||""); return m&&m[2]==="Year"?Math.round(+m[1]+(m[3]?+m[3]/12:0)):null;};
+  const all=a.filter(x=>x.btc!=null);
+  const avg=v=>v.reduce((p,c)=>p+c,0)/v.length;
+  const judge=x=>{
+    const y=yr(x.term); if(y==null) return "";
+    const i=all.indexOf(x), prev=all.slice(i+1).filter(r=>yr(r.term)===y).slice(0,6);
+    if(prev.length<3) return "";
+    const ab=avg(prev.map(r=>r.btc)), ad=avg(prev.filter(r=>r.dealer_pct!=null).map(r=>r.dealer_pct));
+    const db=x.btc-ab, dd=x.dealer_pct-ad;
+    let lab,col; 
+    if(db<=-0.10||dd>=3){ lab="부진"; col="var(--s5,#c0392b)"; }
+    else if(db>=0.10&&dd<=0){ lab="양호"; col="var(--s3,#2e8b57)"; }
+    else { lab="적정"; col="var(--muted,#888)"; }
+    return `<b style="color:${col}">${lab}</b> <span class="muted small">응찰률 ${db>=0?"+":""}${db.toFixed(2)}, 딜러 ${dd>=0?"+":""}${dd.toFixed(1)}%p</span>`;
+  };
+  for(const x of recent) h+=`<tr><td>${esc(x.date)}</td><td>${esc(termKo(x.term))}${x.reopen==="Yes"?' <span class="badge">재발행</span>':""}</td><td class="num">${fmt(x.high_yield,3)}%</td><td class="num">${fmt(x.btc,2)}</td><td class="num">${fmt(x.indirect_pct,1)}%</td><td class="num">${fmt(x.direct_pct,1)}%</td><td class="num">${fmt(x.dealer_pct,1)}%</td><td>${judge(x)}</td></tr>`;
+  h+=`</tbody></table></div><div class="muted small" style="margin:6px 2px">응찰률↓·딜러 인수 비중↑ = 수요 약화. 수요 평가는 같은 만기 직전 6회 평균과 비교한 값입니다(응찰률이 0.10 이상 낮거나 딜러 인수가 3%p 이상 높으면 부진, 응찰률 0.10 이상 높고 딜러 인수도 평균 이하면 양호, 그 외 적정). 테일(입찰 직전 시장금리 대비 낙찰금리 차이)은 유료 데이터라 뉴스로 확인하세요.</div>`;
   h+=`<div class="grid g-charts" style="margin-top:12px"><div class="chart-card"><div class="hd"><span class="t">10년물·30년물 응찰률</span></div><div class="legend"><span><i style="background:var(--s1)"></i>10년</span><span><i style="background:var(--s2)"></i>30년</span></div><div class="cv"><canvas data-auction="btc"></canvas></div></div>
    <div class="chart-card"><div class="hd"><span class="t">10년물·30년물 딜러 인수 비중 (%)</span></div><div class="legend"><span><i style="background:var(--s1)"></i>10년</span><span><i style="background:var(--s2)"></i>30년</span></div><div class="cv"><canvas data-auction="dealer_pct"></canvas></div></div></div>`;
   return h+newsBlock("auction","국채 입찰 뉴스");
