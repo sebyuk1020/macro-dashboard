@@ -494,6 +494,11 @@ def commentary(rows: dict, cyc: dict) -> dict:
     # 환율·원자재
     if r("usdkrw"):
         c["fx"].append(f"원/달러 {r('usdkrw')['last']:,.1f}원(1개월 {_fmt(chg('usdkrw'),1)}%), DXY {r('dxy').get('last',0):.1f}.")
+    if r("audchf") and r("audchf").get("last") is not None:
+        a = r("audchf"); p3 = a.get("pct3y")
+        tone = "위험회피 쪽" if (p3 is not None and p3 <= 20) else ("위험선호 쪽" if (p3 is not None and p3 >= 80) else "중간 수준")
+        c["fx"].append(f"AUD/CHF(위험선호 통화쌍) {a['last']:.4f}, 1개월 {_fmt(a.get('m1'),1)}%, 3개월 {_fmt(a.get('m3'),1)}%"
+                       + (f" (3년 백분위 {p3:.0f}) → {tone}." if p3 is not None else "."))
     if r("crack321"):
         c["fx"].append(f"WTI ${r('wti').get('last',0):.1f}, 3-2-1 크랙 ${r('crack321')['last']:.1f}/bbl.")
     # 원/달러 변동 요인 분해(달러 강·약세 vs 원화 고유 강·약세): ln(원/달러) = ln(DXY) + ln(원/달러÷DXY)
